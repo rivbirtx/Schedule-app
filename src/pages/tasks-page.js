@@ -38,8 +38,6 @@ function filterBar(filters, hasActiveFilters) {
       <select class="px-input px-select" aria-label="Filter by status" data-filter="status" data-focus-id="filter-status">
         ${selectOptions(STATUSES, filters.status, 'All Status')}
       </select>
-      <select class="px-input px-select" aria-label="Filter by priority" data-filter="priority" data-focus-id="filter-priority">
-        ${selectOptions(PRIORITIES, filters.priority, 'All Priority')}
       </select>
       <select class="px-input px-select" aria-label="Filter by category" data-filter="category" data-focus-id="filter-category">
         ${selectOptions(CATEGORIES, filters.category, 'All Categories')}
@@ -63,13 +61,9 @@ function taskRow(task, todayKey) {
       <input type="checkbox" class="px-check" data-action="toggle-done" data-id="${task.id}" data-focus-id="check-${task.id}" ${done ? 'checked' : ''} aria-label="Mark ${task.title} as ${done ? 'not done' : 'done'}" />
       <button type="button" class="task-row__title" data-action="edit-task" data-id="${task.id}" data-focus-id="title-${task.id}">${task.title}</button>
       <span class="task-row__cat">${categoryBadge(task.category)}</span>
-      <span class="task-row__prio">${priorityBadge(task.priority)}</span>
       <span class="task-row__due ${overdue ? 'is-overdue' : ''}">
         ${task.dueDate ? html`${icon('calendar', { size: 12 })} ${formatShortDate(task.dueDate)}${overdue ? html`<span class="visually-hidden"> (overdue)</span>` : ''}` : html`<span class="task-row__none">No deadline</span>`}
       </span>
-      <select class="status-select tone-${STATUSES.find((s) => s.id === task.status).color}" aria-label="Status of ${task.title}" data-action="set-status" data-id="${task.id}" data-focus-id="status-${task.id}">
-        ${STATUSES.map((status) => html`<option value="${status.id}" ${status.id === task.status ? 'selected' : ''}>${status.label}</option>`)}
-      </select>
       <span class="task-row__actions">
         <button type="button" class="icon-btn icon-btn--framed" data-action="edit-task" data-id="${task.id}" aria-label="Edit ${task.title}">${icon('edit', { size: 12 })}</button>
         <button type="button" class="icon-btn icon-btn--framed icon-btn--danger" data-action="delete-task" data-id="${task.id}" aria-label="Delete ${task.title}">${icon('trash', { size: 12 })}</button>

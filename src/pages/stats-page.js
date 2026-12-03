@@ -48,7 +48,7 @@ function summaryTiles(stats, progress) {
 }
 
 /** Donut SVG: lingkaran r=15.915 berkeliling tepat 100, sehingga panjang busur = persen. */
-function statusDonut(stats) {
+export function statusDonut(stats) {
   let offset = 25; // mulai dari jam 12
   const segments = STATUSES.map((status) => {
     const count = stats.byStatus[status.id];
@@ -80,7 +80,7 @@ function statusDonut(stats) {
   `;
 }
 
-function progressChart(series, range) {
+export function progressChart(series, range) {
   const max = Math.max(1, ...series.flatMap((entry) => [entry.created, entry.completed]));
   const dense = series.length > 10;
   return html`
