@@ -15,14 +15,9 @@
  *    belum ada tugas selesai) yang memiliki minimal satu tugas yang mendapat XP.
  */
 
-import { XP_PER_LEVEL, DAILY_MISSION_TARGET, getPriority } from '../data/constants.js';
+import { XP_PER_LEVEL, DAILY_MISSION_TARGET, XP_PER_TASK } from '../data/constants.js';
 import { addDays, isoToDateKey } from '../utils/date-utils.js';
 import { ACHIEVEMENTS } from '../features/gamification/achievements.js';
-
-/** XP yang didapat dari satu tugas berdasarkan prioritasnya. */
-export function xpForPriority(priorityId) {
-  return getPriority(priorityId).xp;
-}
 
 /** Jumlah seluruh XP yang pernah diberikan. */
 export function getTotalXp(state) {
@@ -93,7 +88,6 @@ export function getMetrics(state, todayKey) {
     level: progress.level,
     streak: progress.streak,
     bestDayCount: Math.max(0, ...Object.values(perDay)),
-    highDone: awards.filter((award) => award.priority === 'high').length,
     eventCount: state.events.length,
   };
 }
@@ -107,14 +101,14 @@ export function awardTaskCompletion(state, task, ctx) {
   if (state.gamification.awardedTasks[task.id]) {
     return { state, xp: 0, leveledUp: false, level: before.level };
   }
-  const xp = xpForPriority(task.priority);
+  const xp = XP_PER_TASK;
   const nextState = {
     ...state,
     gamification: {
       ...state.gamification,
       awardedTasks: {
         ...state.gamification.awardedTasks,
-        [task.id]: { xp, priority: task.priority, awardedDate: ctx.todayKey },
+        [task.id]: { xp, awardedDate: ctx.todayKey },
       },
     },
   };

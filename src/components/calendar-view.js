@@ -5,7 +5,7 @@
  * Sumber data: event-service.indexByDate(state) -> Map(tanggal -> { events, deadlines }).
  * Event dan deadline tugas ditampilkan BERBEDA:
  *   - event    : batang berwarna (di bulan) / tombol berjam (di minggu & hari)
- *   - deadline : kotak kecil (merah = belum selesai, kuning = prioritas tinggi, hijau = selesai)
+ *   - deadline : kotak kecil (merah = belum selesai, hijau = selesai)
  *
  * Komponen ini hanya merender. Semua klik ditangani features/calendar/calendar-actions.js
  * lewat atribut data-action.
@@ -24,10 +24,9 @@ const EMPTY_DAY = Object.freeze({ events: [], deadlines: [] });
 const MAX_BARS_IN_CELL = 2;
 const MAX_DOTS_IN_CELL = 4;
 
-/** Penanda deadline: done = hijau, prioritas tinggi = kuning, lainnya = merah. */
+/** Penanda deadline: done = hijau, lainnya = merah. */
 function deadlineKind(task) {
-  if (task.status === 'done') return 'done';
-  return task.priority === 'high' ? 'high' : 'pending';
+  return task.status === 'done' ? 'done' : 'pending';
 }
 
 function describeDay(dateKey, day) {
@@ -112,7 +111,6 @@ function legend() {
     <ul class="cal-legend" aria-label="Legend">
       <li><span class="cal-dot cal-dot--pending"></span> Task Deadline</li>
       <li><span class="cal-bar-sample tone-blue"></span> Event</li>
-      <li><span class="cal-dot cal-dot--high"></span> High Priority</li>
       <li><span class="cal-dot cal-dot--done"></span> Completed</li>
     </ul>
   `;

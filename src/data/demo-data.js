@@ -14,12 +14,11 @@ export function createDemoState(todayKey) {
   // 'YYYY-MM-DDTHH:MM:00' tanpa zona = waktu LOKAL; toISOString() mengubahnya ke UTC untuk disimpan.
   const isoAt = (offsetDays, time) => new Date(`${addDays(todayKey, offsetDays)}T${time}:00`).toISOString();
 
-  const task = (id, title, status, priority, category, dueOffset, extra = {}) => ({
+  const task = (id, title, status, category, dueOffset, extra = {}) => ({
     id,
     title,
     description: extra.description ?? '',
     status,
-    priority,
     category,
     dueDate: addDays(todayKey, dueOffset),
     subtasks: (extra.subtasks ?? []).map(([subTitle, done], index) => ({ id: `${id}_s${index}`, title: subTitle, done })),
@@ -28,24 +27,24 @@ export function createDemoState(todayKey) {
   });
 
   state.tasks = [
-    task('demo_t1', 'Desain UI Login', 'todo', 'high', 'UI/UX', 0, {
+    task('demo_t1', 'Desain UI Login', 'todo', 'UI/UX', 0, {
       description: 'Buat tampilan halaman login dengan tema pixel art.',
       createdOffset: -2,
       subtasks: [['Buat wireframe', true], ['Implement HTML & CSS', false], ['Tambahkan interaksi JavaScript', false]],
     }),
-    task('demo_t2', 'Perbaiki Bug Upload', 'todo', 'high', 'Backend', 1, { createdOffset: -1 }),
-    task('demo_t3', 'Tulis Laporan', 'todo', 'medium', 'Document', 3, { createdOffset: 0 }),
-    task('demo_t4', 'Integrasi Database', 'in_progress', 'medium', 'Backend', 2, { createdOffset: -4 }),
-    task('demo_t5', 'Implementasi Auth', 'in_progress', 'medium', 'Backend', 2, { createdOffset: -3 }),
-    task('demo_t6', 'Review Kode', 'review', 'low', 'Code', 1, { createdOffset: -5 }),
-    task('demo_t7', 'Pelajari Tailwind CSS', 'done', 'low', 'Learning', -1, { createdOffset: -6, doneOffset: -1 }),
-    task('demo_t8', 'Buat Presentasi', 'done', 'low', 'Presentation', -2, { createdOffset: -5, doneOffset: -2 }),
+    task('demo_t2', 'Perbaiki Bug Upload', 'todo', 'Backend', 1, { createdOffset: -1 }),
+    task('demo_t3', 'Tulis Laporan', 'todo', 'Document', 3, { createdOffset: 0 }),
+    task('demo_t4', 'Integrasi Database', 'in_progress', 'Backend', 2, { createdOffset: -4 }),
+    task('demo_t5', 'Implementasi Auth', 'in_progress', 'Backend', 2, { createdOffset: -3 }),
+    task('demo_t6', 'Review Kode', 'review', 'Code', 1, { createdOffset: -5 }),
+    task('demo_t7', 'Pelajari Tailwind CSS', 'done', 'Learning', -1, { createdOffset: -6, doneOffset: -1 }),
+    task('demo_t8', 'Buat Presentasi', 'done', 'Presentation', -2, { createdOffset: -5, doneOffset: -2 }),
   ];
 
   // Dua tugas selesai sudah mendapat XP (10 + 10) pada tanggal selesainya -> streak awal 2 hari.
   state.gamification.awardedTasks = {
-    demo_t7: { xp: 10, priority: 'low', awardedDate: addDays(todayKey, -1) },
-    demo_t8: { xp: 10, priority: 'low', awardedDate: addDays(todayKey, -2) },
+    demo_t7: { xp: 10, awardedDate: addDays(todayKey, -1) },
+    demo_t8: { xp: 10, awardedDate: addDays(todayKey, -2) },
   };
   state.gamification.achievements = {
     first_quest: isoAt(-2, '15:00'),

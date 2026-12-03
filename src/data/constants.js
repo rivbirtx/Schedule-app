@@ -1,6 +1,6 @@
 /**
  * constants.js
- * Semua nilai tetap aplikasi (status, prioritas, kategori, aturan XP, kunci storage).
+ * Semua nilai tetap aplikasi (status, kategori, aturan XP, kunci storage).
  * File ini TIDAK mengimpor modul lain, jadi aman diimpor dari mana saja
  * tanpa risiko ketergantungan melingkar.
  */
@@ -22,14 +22,9 @@ export const STATUSES = [
 ];
 export const STATUS_IDS = STATUSES.map((status) => status.id);
 
-// ---- Prioritas + XP --------------------------------------------------------
-// Aturan XP: Low 10, Medium 20, High 30 (diberikan sekali saat tugas pertama kali selesai).
-export const PRIORITIES = [
-  { id: 'low', label: 'Low', xp: 10, rank: 1, color: 'green' },
-  { id: 'medium', label: 'Medium', xp: 20, rank: 2, color: 'yellow' },
-  { id: 'high', label: 'High', xp: 30, rank: 3, color: 'red' },
-];
-export const PRIORITY_IDS = PRIORITIES.map((priority) => priority.id);
+// ---- XP --------------------------------------------------------------------
+// Setiap tugas yang selesai memberi XP tetap (diberikan sekali saat tugas pertama kali selesai).
+export const XP_PER_TASK = 20;
 
 // ---- Kategori --------------------------------------------------------------
 export const CATEGORIES = [
@@ -58,10 +53,9 @@ export const CALENDAR_VIEWS = [
   { id: 'day', label: 'Day' },
 ];
 
-// direction bawaan tiap jenis pengurutan: due = terdekat dulu, priority = tertinggi dulu, created = terbaru dulu
+// direction bawaan tiap jenis pengurutan: due = terdekat dulu, created = terbaru dulu
 export const TASK_SORTS = [
   { id: 'due', label: 'Due Date', defaultDirection: 'asc' },
-  { id: 'priority', label: 'Priority', defaultDirection: 'desc' },
   { id: 'created', label: 'Created', defaultDirection: 'desc' },
 ];
 
@@ -96,6 +90,5 @@ export const LIMITS = Object.freeze({
 
 // ---- Helper pencarian metadata --------------------------------------------
 export const getStatus = (id) => STATUSES.find((status) => status.id === id) ?? STATUSES[0];
-export const getPriority = (id) => PRIORITIES.find((priority) => priority.id === id) ?? PRIORITIES[1];
 export const getCategory = (id) =>
   CATEGORIES.find((category) => category.id === id) ?? CATEGORIES[CATEGORIES.length - 1];

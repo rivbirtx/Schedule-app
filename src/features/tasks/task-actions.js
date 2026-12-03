@@ -35,6 +35,12 @@ export function bindTaskActions(root) {
     openTaskModal({ taskId: element.dataset.id });
   });
 
+  // Klik di bagian mana pun pada baris tugas membuka form edit
+  delegate(root, 'click', '.task-row[data-id]', (event, row) => {
+    if (event.target.closest('input, select, button, a')) return; // checkbox & judul punya aksi sendiri
+    openTaskModal({ taskId: row.dataset.id });
+  });
+
   delegate(root, 'click', '[data-action="delete-task"]', (_event, element) => {
     closeMenuKeepingFocus(element.dataset.id);
     deleteTaskFlow(element.dataset.id);
@@ -52,11 +58,6 @@ export function bindTaskActions(root) {
   // Checkbox di halaman Tasks: centang = selesai, hapus centang = kembali ke To Do
   delegate(root, 'change', '[data-action="toggle-done"]', (_event, element) => {
     toggleTaskDone(element.dataset.id);
-  });
-
-  // Dropdown status di baris daftar Tasks
-  delegate(root, 'change', '[data-action="set-status"]', (_event, element) => {
-    moveTaskToStatus(element.dataset.id, element.value);
   });
 
   // ---- Filter halaman Tasks ---------------------------------------------------

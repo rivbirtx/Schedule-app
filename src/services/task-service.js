@@ -1,19 +1,18 @@
-/**
- * task-service.js
- * SATU-SATUNYA tempat aturan bisnis tugas (CRUD, perpindahan status, subtask, filter, statistik).
- *
- * Pola: setiap fungsi "mutasi" menerima `state` lalu mengembalikan state BARU (state lama tidak
- * diubah). Hasilnya selalu berbentuk:
- *   { ok: true,  state, task?, notices }      -> berhasil
- *   { ok: false, state, errors?, error? }     -> gagal, state tidak berubah
- * `notices` berisi pemberitahuan (XP, level up, achievement) yang nanti ditampilkan sebagai toast
- * oleh UI. Service sendiri tidak tahu apa-apa tentang DOM.
- *
- * Kanban, Tasks, Stats, agenda, dan kalender SEMUA membaca `state.tasks` yang sama.
- * Urutan array `state.tasks` menentukan urutan kartu di dalam kolom Kanban.
- */
+//  * task-service.js
+//  * SATU-SATUNYA tempat aturan bisnis tugas (CRUD, perpindahan status, subtask, filter, statistik).
+//  *
+//  * Pola: setiap fungsi "mutasi" menerima `state` lalu mengembalikan state BARU (state lama tidak
+//  * diubah). Hasilnya selalu berbentuk:
+//  *   { ok: true,  state, task?, notices }      -> berhasil
+//  *   { ok: false, state, errors?, error? }     -> gagal, state tidak berubah
+//  * `notices` berisi pemberitahuan (XP, level up, achievement) yang nanti ditampilkan sebagai toast
+//  * oleh UI. Service sendiri tidak tahu apa-apa tentang DOM.
+//  *
+//  * Kanban, Tasks, Stats, agenda, dan kalender SEMUA membaca `state.tasks` yang sama.
+//  * Urutan array `state.tasks` menentukan urutan kartu di dalam kolom Kanban.
+//  */
 
-import { TASK_SORTS, STATUSES, getPriority } from '../data/constants.js';
+import { TASK_SORTS, STATUSES } from '../data/constants.js';
 import { validateTaskInput } from '../utils/validation.js';
 import { generateId } from '../utils/id-generator.js';
 import { compareDateKeys, addDays, isoToDateKey } from '../utils/date-utils.js';
@@ -149,17 +148,16 @@ export function groupTasksByStatus(tasks) {
 /**
  * Filter + urutkan untuk halaman Tasks.
  * @param {Object[]} tasks
- * @param {{query?:string, status?:string, priority?:string, category?:string, sort?:string, direction?:'asc'|'desc'}} options
+ * @param {{query?:string, status?:string, category?:string, sort?:string, direction?:'asc'|'desc'}} options
  */
 export function filterAndSortTasks(tasks, options = {}) {
-  const { query = '', status = 'all', priority = 'all', category = 'all', sort = 'due', direction } = options;
+  const { query = '', status = 'all', category = 'all', sort = 'due', direction } = options;
   const needle = query.trim().toLowerCase();
   const dir = direction ?? TASK_SORTS.find((item) => item.id === sort)?.defaultDirection ?? 'asc';
 
   const matches = tasks.filter(
     (task) =>
       (status === 'all' || task.status === status) &&
-      (priority === 'all' || task.priority === priority) &&
       (category === 'all' || task.category === category) &&
       (!needle ||
         task.title.toLowerCase().includes(needle) ||
@@ -177,9 +175,6 @@ export function filterAndSortTasks(tasks, options = {}) {
       if (!a.dueDate) return 1;
       if (!b.dueDate) return -1;
       return sign * compareDateKeys(a.dueDate, b.dueDate) || tieBreak(a, b);
-    }
-    if (sort === 'priority') {
-      return sign * (getPriority(a.priority).rank - getPriority(b.priority).rank) || tieBreak(a, b);
     }
     return sign * compareDateKeys(a.createdAt, b.createdAt) || a.title.localeCompare(b.title);
   });

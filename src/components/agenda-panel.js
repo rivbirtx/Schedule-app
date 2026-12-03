@@ -7,7 +7,7 @@
 import { html, assetUrl } from '../utils/dom-utils.js';
 import { formatLongDate } from '../utils/date-utils.js';
 import { getAgendaForDate, isEventHappeningNow } from '../services/event-service.js';
-import { getStatus, getPriority } from '../data/constants.js';
+import { getStatus } from '../data/constants.js';
 import { icon } from './icons.js';
 import { emptyState } from './empty-state.js';
 
@@ -27,10 +27,9 @@ function eventRow(event, ctx) {
 
 function deadlineRow(task) {
   const status = getStatus(task.status);
-  const priority = getPriority(task.priority);
   return html`
     <li class="agenda__item">
-      <span class="agenda__dot agenda__dot--square tone-${task.status === 'done' ? 'green' : priority.color}" aria-hidden="true"></span>
+      <span class="agenda__dot agenda__dot--square tone-${task.status === 'done' ? 'green' : 'red'}" aria-hidden="true"></span>
       <button type="button" class="agenda__event" data-action="edit-task" data-id="${task.id}" aria-label="Edit task ${task.title}, due this day, status ${status.label}">
         <span class="agenda__time">Due · ${status.label}</span>
         <span class="agenda__title ${task.status === 'done' ? 'is-done' : ''}">${task.title}</span>

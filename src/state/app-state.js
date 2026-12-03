@@ -41,7 +41,7 @@ function createInitialUi(todayKey) {
     page: 'dashboard',
     agendaDate: todayKey, // tanggal di panel Today Schedule
     calendar: { view: 'month', date: todayKey, selected: todayKey },
-    taskFilters: { query: '', status: 'all', priority: 'all', category: 'all', sort: 'due', direction: 'asc' },
+    taskFilters: { query: '', status: 'all', category: 'all', sort: 'due', direction: 'asc' },
     menuTaskId: null, // kartu Kanban yang menu aksinya sedang terbuka
     statsRange: '7',
   };

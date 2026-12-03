@@ -10,7 +10,6 @@
  * @property {string} title
  * @property {string} description
  * @property {'todo'|'in_progress'|'review'|'done'} status
- * @property {'low'|'medium'|'high'} priority
  * @property {string} category
  * @property {string} dueDate        'YYYY-MM-DD' atau '' bila tanpa deadline
  * @property {Subtask[]} subtasks
@@ -28,7 +27,7 @@
  */
 
 import {
-  STATUS_IDS, PRIORITY_IDS, CATEGORY_IDS, EVENT_COLORS, DEFAULT_CATEGORY,
+  STATUS_IDS, CATEGORY_IDS, EVENT_COLORS, DEFAULT_CATEGORY,
   DEFAULT_SETTINGS, PAGE_IDS, LIMITS, SCHEMA_VERSION,
 } from '../data/constants.js';
 import { isValidDateKey, isValidTime, timeToMinutes } from './date-utils.js';
@@ -55,8 +54,6 @@ export function validateTaskInput(input) {
 
   const status = STATUS_IDS.includes(input.status) ? input.status : null;
   if (!status) errors.status = 'Choose a valid status.';
-  const priority = PRIORITY_IDS.includes(input.priority) ? input.priority : null;
-  if (!priority) errors.priority = 'Choose a valid priority.';
 
   const dueDate = String(input.dueDate ?? '').trim();
   if (dueDate && !isValidDateKey(dueDate)) errors.dueDate = 'Date is not valid.';
@@ -77,7 +74,6 @@ export function validateTaskInput(input) {
       title,
       description: String(input.description ?? '').trim().slice(0, LIMITS.DESCRIPTION_MAX),
       status,
-      priority,
       category: CATEGORY_IDS.includes(input.category) ? input.category : DEFAULT_CATEGORY,
       dueDate,
       subtasks,
@@ -137,7 +133,6 @@ function sanitizeTask(raw) {
     title,
     description: String(raw.description ?? '').slice(0, LIMITS.DESCRIPTION_MAX),
     status: STATUS_IDS.includes(raw.status) ? raw.status : 'todo',
-    priority: PRIORITY_IDS.includes(raw.priority) ? raw.priority : 'medium',
     category: CATEGORY_IDS.includes(raw.category) ? raw.category : DEFAULT_CATEGORY,
     dueDate: isValidDateKey(raw.dueDate) ? raw.dueDate : '',
     subtasks,
@@ -185,7 +180,6 @@ export function sanitizeState(raw) {
     if (!Number.isFinite(xp) || xp < 0 || xp > 1000 || !isValidDateKey(award.awardedDate)) continue;
     gamification.awardedTasks[taskId] = {
       xp: Math.round(xp),
-      priority: PRIORITY_IDS.includes(award.priority) ? award.priority : 'medium',
       awardedDate: award.awardedDate,
     };
   }

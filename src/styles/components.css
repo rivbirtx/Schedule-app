@@ -553,7 +553,7 @@
   .field-row { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Kontrol segmen (view kalender, prioritas) */
+/* Kontrol segmen (view kalender) */
 .px-segmented { display: inline-flex; border: var(--border-width) solid #000; box-shadow: var(--shadow-pixel-sm); }
 .px-segmented__btn,
 .px-segmented__radio span {
@@ -574,7 +574,6 @@
 .px-segmented__btn:hover,
 .px-segmented__radio span:hover { color: var(--color-ink); background: var(--color-surface-3); }
 .px-segmented__btn[aria-pressed="true"] { background: var(--color-yellow); color: #1a1400; }
-.px-segmented--priority { display: flex; }
 .px-segmented__radio { position: relative; flex: 1; display: flex; }
 .px-segmented__radio span { flex: 1; }
 .px-segmented__radio input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
@@ -649,6 +648,20 @@
 
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .filters .px-select { width: auto; min-width: 8.5rem; }
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.6rem;
+  background: var(--color-surface-2);
+  border: var(--border-width) solid var(--color-line);
+}
+.filter-group__title { padding: 0 0.4rem; font-size: 0.5rem; color: var(--color-yellow); }
+.filter-group .px-select { flex: 1 1 7rem; min-width: 0; }
 .search-box { position: relative; flex: 1 1 14rem; display: flex; align-items: center; color: var(--color-muted); }
 .search-box .pixel-icon { position: absolute; left: 0.7rem; pointer-events: none; }
 .search-box__input { padding-left: 2.1rem; }
@@ -657,13 +670,14 @@
 .task-list { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .task-row {
   display: grid;
-  grid-template-columns: 1.2rem minmax(0, 1fr) 6.5rem 5rem 6rem 8.5rem auto;
+  grid-template-columns: 1.2rem minmax(0, 1fr) 6.5rem 5rem;
   align-items: center;
   gap: 0.7rem;
   padding: 0.5rem 0.7rem;
   background: var(--color-surface-2);
   border: var(--border-width) solid var(--color-line);
 }
+.task-row[data-id] { cursor: pointer; }
 .task-row:hover { border-color: var(--color-edge); background: var(--color-surface-3); }
 .task-row.is-done .task-row__title { color: var(--color-muted); text-decoration: line-through; }
 .task-row__title { padding: 0.2rem 0; background: none; border: 0; color: var(--color-ink); font-weight: 700; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -671,34 +685,38 @@
 .task-row__due { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--color-muted); font-size: 0.75rem; white-space: nowrap; }
 .task-row__due.is-overdue { color: var(--color-red); font-weight: 700; }
 .task-row__none { font-style: italic; }
-.task-row__actions { display: inline-flex; gap: 0.3rem; }
-.status-select {
-  appearance: none;
-  min-height: 2rem;
-  padding: 0.2rem 1.6rem 0.2rem 0.5rem;
-  background-color: var(--tone);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23000' d='M0 0h8v1H7v1H6v1H5v1H3V3H2V2H1V1H0z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.5rem center;
-  background-size: 0.6rem;
-  color: var(--tone-ink);
-  border: var(--border-width) solid #000;
-  box-shadow: 1px 1px 0 0 #000;
-  font-family: var(--font-pixel);
-  font-size: 0.5rem;
-  cursor: pointer;
-}
-.status-select option { background: var(--color-surface); color: var(--color-ink); font-family: var(--font-sans); font-size: 0.8125rem; }
 
-/* Tablet/mobile: baris menjadi kartu dua baris (judul + aksi di atas, badge/deadline/status di bawah) */
+/* Layar sempit & kolom Tasks di dashboard: judul satu baris penuh, kategori + deadline di bawahnya */
 @media (max-width: 1023.98px) {
-  .task-row { display: flex; flex-wrap: wrap; row-gap: 0.5rem; }
-  .task-row__title { flex: 1 1 calc(100% - 9rem); min-width: 8rem; white-space: normal; }
-  .task-row__actions { order: 2; margin-left: auto; }
-  .task-row__cat, .task-row__prio, .task-row__due, .status-select { order: 3; }
-  .task-row__cat { margin-left: 1.9rem; }
+  .task-row {
+    grid-template-columns: 1.2rem minmax(0, 1fr) auto;
+    grid-template-areas: "check title title" ". cat due";
+    row-gap: 0.4rem;
+  }
+  .task-row > .px-check { grid-area: check; }
+  .task-row__title { grid-area: title; white-space: normal; }
+  .task-row__cat { grid-area: cat; justify-self: start; }
+  .task-row__due { grid-area: due; }
 }
+.dash__tasks .task-row {
+  grid-template-columns: 1.2rem minmax(0, 1fr) auto;
+  grid-template-areas: "check title title" ". cat due";
+  row-gap: 0.4rem;
+}
+.dash__tasks .task-row > .px-check { grid-area: check; }
+.dash__tasks .task-row__title { grid-area: title; white-space: normal; }
+.dash__tasks .task-row__cat { grid-area: cat; justify-self: start; }
+.dash__tasks .task-row__due { grid-area: due; }
 
+/* Dashboard >= 1200px: panel Tasks mengisi kolomnya (tinggi = tinggi kalender), daftar scroll di dalam */
+@media (min-width: 1200px) {
+  .dash__tasks > .tasks-panel { position: absolute; inset: 0; }
+  .dash__tasks .task-list { flex: 1; min-height: 0; overflow-y: auto; }
+
+  /* Today Schedule: ilustrasi selalu menempel di dasar panel */
+  .agenda { display: flex; flex-direction: column; }
+  .agenda__scene { margin-top: auto; }
+}
 
 /* =============================================================================
    KALENDER
@@ -742,7 +760,6 @@
 .cal-dots { display: flex; flex-wrap: wrap; gap: 3px; }
 .cal-dot { display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border: 1px solid #000; }
 .cal-dot--pending { background: var(--color-red); }
-.cal-dot--high { background: var(--color-yellow); }
 .cal-dot--done { background: var(--color-green); }
 .cal-bar-sample { display: inline-block; width: 1.1rem; height: 0.4rem; background: var(--tone); }
 
@@ -774,7 +791,6 @@
 .cal-item__time { flex: none; color: var(--color-muted); font-size: 0.6875rem; }
 .cal-item__title { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
 .cal-item--deadline { --tone: var(--color-red); }
-.cal-item--high { --tone: var(--color-yellow); }
 .cal-item--done { --tone: var(--color-green); }
 .cal-item--done .cal-item__title { text-decoration: line-through; color: var(--color-muted); }
 

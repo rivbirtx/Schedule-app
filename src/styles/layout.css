@@ -10,8 +10,10 @@
 
 /* ---- Kerangka -------------------------------------------------------------- */
 
-.sidebar { display: none !important; }
-.app-shell { grid-template-columns: minmax(0, 1fr) !important; }
+.app-shell {
+  min-height: 100vh;
+  display: block;
+}
 
 .app-main {
   min-width: 0; /* agar konten lebar (kanban, tabel) bisa di-scroll di dalam, bukan melebarkan halaman */
@@ -224,35 +226,37 @@
   }
 }
 
-/* Kanban + Today Schedule berdampingan (sesuai gambar referensi) */
-/* Calendar di kiri; Events + Today Schedule bertumpuk di kanan */
-/* 1100-1499px: kalender + agenda seperti sekarang, tasks turun ke bawah (selebar penuh) */
+/* 1100-1199px: kalender + agenda di atas, All Tasks turun ke bawah selebar penuh */
 @media (min-width: 1100px) {
   .dash__main {
-    grid-template-columns: minmax(0, 1fr) 22rem;
+    grid-template-columns: minmax(0, 1fr) 20rem;
   }
-  .dash__main > .calendar { grid-column: 1; grid-row: 1 / span 2; }
-  .dash__main > .cal-detail,
-  .dash__main > .agenda   { grid-column: 2; }
-  .dash__main > .dash__tasks { grid-column: 1 / -1; grid-row: 3; }
+  .dash__main > .calendar { grid-column: 1; grid-row: 1; }
+  .dash__main > .agenda { grid-column: 2; grid-row: 1; }
+  .dash__main > .dash__tasks { grid-column: 1 / -1; grid-row: 2; }
 }
 
-/* >= 1500px: Tasks | Kalender | Agenda */
-@media (min-width: 1500px) {
+/* >= 1200px: All Tasks | Kalender | Today Schedule, tinggi sama (mengikuti kalender) */
+@media (min-width: 1200px) {
   .dash__main {
-    grid-template-columns: 24rem minmax(0, 1fr) 20rem;
+    grid-template-columns: 22rem minmax(0, 1fr) 19rem;
+    align-items: stretch;
   }
-  .dash__main > .dash__tasks {
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    position: sticky;
-    top: 1rem;
-    max-height: calc(100vh - 2rem);
-    overflow-y: auto;
+  .dash__main > .dash__tasks { grid-column: 1; grid-row: 1; position: relative; min-height: 0; }
+  .dash__main > .calendar { grid-column: 2; grid-row: 1; }
+  .dash__main > .agenda { grid-column: 3; grid-row: 1; }
+}
+
+/* Statistik di bagian bawah dashboard: dua panel berdampingan */
+.dash__charts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+@media (min-width: 900px) {
+  .dash__charts {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
   }
-  .dash__main > .calendar { grid-column: 2; grid-row: 1 / span 2; }
-  .dash__main > .cal-detail,
-  .dash__main > .agenda   { grid-column: 3; }
 }
 
 /* ---- Kanban -------------------------------------------------------------------- */
@@ -402,3 +406,7 @@
 body.modal-open {
   overflow: hidden;
 }
+
+/* SEMENTARA: sidebar disembunyikan. Hapus blok ini untuk memunculkannya lagi. */
+.sidebar { display: none !important; }
+.app-shell { grid-template-columns: minmax(0, 1fr) !important; }

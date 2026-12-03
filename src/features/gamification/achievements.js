@@ -3,7 +3,7 @@
  * Daftar achievement. Setiap achievement hanyalah DATA + satu fungsi `isUnlocked(metrics)`.
  *
  * `metrics` dihitung oleh gamification-service (lihat getMetrics), bentuknya:
- *   { completedCount, totalXp, level, streak, bestDayCount, highDone, eventCount }
+ *   { completedCount, totalXp, level, streak, bestDayCount, eventCount }
  *
  * Menambah achievement baru = menambah satu objek ke ACHIEVEMENTS. Tidak ada kode lain
  * yang perlu diubah. `icon` mengacu ke nama ikon di components/icons.js.
@@ -33,14 +33,6 @@ export const ACHIEVEMENTS = [
     icon: 'trophy',
     color: 'purple',
     isUnlocked: (m) => m.completedCount >= 10,
-  },
-  {
-    id: 'boss_slayer',
-    title: 'Boss Slayer',
-    description: 'Complete a High priority task.',
-    icon: 'alert',
-    color: 'red',
-    isUnlocked: (m) => m.highDone >= 1,
   },
   {
     id: 'on_fire',

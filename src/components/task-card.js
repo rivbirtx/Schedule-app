@@ -9,15 +9,10 @@
  *     (alternatif drag-and-drop yang bisa dipakai keyboard & layar sentuh)
  */
 import { html } from '../utils/dom-utils.js';
-import { STATUSES, getCategory, getPriority, getStatus } from '../data/constants.js';
+import { STATUSES, getCategory, getStatus } from '../data/constants.js';
 import { formatShortDate } from '../utils/date-utils.js';
 import { isOverdue, getSubtaskProgress } from '../services/task-service.js';
 import { icon } from './icons.js';
-
-export function priorityBadge(priorityId) {
-  const priority = getPriority(priorityId);
-  return html`<span class="px-badge tone-${priority.color}">${priority.label}</span>`;
-}
 
 export function categoryBadge(categoryId) {
   const category = getCategory(categoryId);
@@ -90,7 +85,7 @@ export function taskCard(task, { todayKey, menuOpen }) {
           aria-label="Actions for ${task.title}"
         >${icon('more', { size: 14 })}</button>
       </div>
-      <div class="task-card__badges">${categoryBadge(task.category)} ${priorityBadge(task.priority)}</div>
+      <div class="task-card__badges">${categoryBadge(task.category)}</div>
       ${subtasks.total > 0
         ? html`<p class="task-card__subtasks" title="Subtasks done">${icon('check', { size: 11 })} ${subtasks.done}/${subtasks.total} subtasks</p>`
         : ''}

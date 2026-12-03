@@ -1,6 +1,6 @@
 /**
  * task-modal.js
- * Formulir "Add / Edit Task" (judul, deskripsi, status, prioritas, kategori, deadline, subtask).
+ * Formulir "Add / Edit Task" (judul, deskripsi, kategori, deadline, subtask).
  *
  *   openTaskModal()                              -> tambah tugas baru
  *   openTaskModal({ status: 'review' })          -> tambah, status awal sudah terpilih
@@ -12,7 +12,7 @@
  * dan modal tetap terbuka. Validasi hanya ada di satu tempat (utils/validation.js).
  */
 import { html } from '../utils/dom-utils.js';
-import { STATUSES, PRIORITIES, CATEGORIES, LIMITS } from '../data/constants.js';
+import { CATEGORIES, LIMITS } from '../data/constants.js';
 import { generateId } from '../utils/id-generator.js';
 import { getState, addTask, editTask } from '../state/app-state.js';
 import { openModal } from './modal.js';
@@ -53,25 +53,6 @@ function formMarkup(values, isEdit) {
         ${field('task-description', 'Description', html`<textarea class="px-input px-textarea" id="task-description" name="description" rows="3" maxlength="${LIMITS.DESCRIPTION_MAX}">${values.description}</textarea>`)}
 
         <div class="field-row">
-          ${field('task-status', 'Status', html`
-            <select class="px-input px-select" id="task-status" name="status">
-              ${STATUSES.map((status) => html`<option value="${status.id}" ${status.id === values.status ? 'selected' : ''}>${status.label}</option>`)}
-            </select>`)}
-          <fieldset class="field field--fieldset">
-            <legend class="field__label">Priority</legend>
-            <div class="px-segmented px-segmented--priority">
-              ${PRIORITIES.map(
-                (priority) => html`
-                  <label class="px-segmented__radio tone-${priority.color}">
-                    <input type="radio" name="priority" value="${priority.id}" ${priority.id === values.priority ? 'checked' : ''} />
-                    <span>${priority.label}</span>
-                  </label>`,
-              )}
-            </div>
-          </fieldset>
-        </div>
-
-        <div class="field-row">
           ${field('task-category', 'Category', html`
             <select class="px-input px-select" id="task-category" name="category">
               ${CATEGORIES.map((category) => html`<option value="${category.id}" ${category.id === values.category ? 'selected' : ''}>${category.id}</option>`)}
@@ -95,8 +76,11 @@ function formMarkup(values, isEdit) {
   `;
 }
 
-/** Baca nilai mentah dari formulir. Validasi dilakukan oleh service, bukan di sini. */
-function readForm(form) {
+/**
+ * Baca nilai mentah dari formulir. Status dipertahankan dari data tugas (form tidak punya
+ * kolom status) sehingga validasi tetap lengkap.
+ */
+function readForm(form, values) {
   const data = new FormData(form);
   const subtasks = [...form.querySelectorAll('.subtask-row')].map((row) => ({
     id: row.dataset.subId || undefined,
@@ -106,8 +90,7 @@ function readForm(form) {
   return {
     title: data.get('title'),
     description: data.get('description'),
-    status: data.get('status'),
-    priority: data.get('priority'),
+    status: values.status,
     category: data.get('category'),
     dueDate: data.get('dueDate'),
     subtasks,
@@ -119,7 +102,7 @@ function showErrors(form, errors) {
     element.hidden = true;
     element.textContent = '';
   });
-  const fieldIds = { title: 'task-title', status: 'task-status', priority: 'task-status', dueDate: 'task-due' };
+  const fieldIds = { title: 'task-title', dueDate: 'task-due' };
   let firstInvalid = null;
   Object.entries(errors).forEach(([name, message]) => {
     const id = fieldIds[name];
@@ -144,7 +127,7 @@ export function openTaskModal({ taskId = null, status = 'todo', dueDate = '' } =
     return null;
   }
 
-  const values = existing ?? { title: '', description: '', status, priority: 'medium', category: 'Other', dueDate, subtasks: [] };
+  const values = existing ?? { title: '', description: '', status, category: 'Other', dueDate, subtasks: [] };
   const modal = openModal({ labelledBy: 'task-modal-title', initialFocus: '#task-title', content: formMarkup(values, Boolean(existing)) });
   const form = modal.dialog.querySelector('form');
 
@@ -177,7 +160,7 @@ export function openTaskModal({ taskId = null, status = 'todo', dueDate = '' } =
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const input = readForm(form);
+    const input = readForm(form, values);
     const result = existing ? editTask(existing.id, input) : addTask(input);
     if (!result.ok) {
       showErrors(form, result.errors ?? { title: result.error ?? 'Could not save the task.' });
