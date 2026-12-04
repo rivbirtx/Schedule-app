@@ -20,18 +20,6 @@ function navLink(page, activePage, variant) {
   `;
 }
 
-/** Hati di sidebar = streak (maksimal 4 hati penuh). */
-function hearts(streak) {
-  const full = Math.min(streak, HEART_SLOTS);
-  const slots = Array.from({ length: HEART_SLOTS }, (_, index) => index < full);
-  return html`
-    <div class="sidebar__hearts" role="img" aria-label="Streak hearts: ${full} of ${HEART_SLOTS}">
-      ${slots.map(
-        (isFull) => html`<img class="pixelated" src="${assetUrl(isFull ? 'assets/images/heart.svg' : 'assets/images/heart-empty.svg')}" alt="" width="18" height="16" />`,
-      )}
-    </div>
-  `;
-}
 
 export function renderSidebar({ ui, progress }) {
   return html`

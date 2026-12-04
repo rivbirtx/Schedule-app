@@ -14,39 +14,6 @@ import { ACHIEVEMENTS } from '../features/gamification/achievements.js';
 import { getWeekdayShort, getDayNumber, formatShortDate, isoToDateKey } from '../utils/date-utils.js';
 import { icon } from '../components/icons.js';
 
-function summaryTiles(stats, progress) {
-  return html`
-    <div class="stats-tiles">
-      <article class="stat-tile tone-green">
-        <h3 class="stat-tile__label font-pixel">Task Completion</h3>
-        <p class="stat-tile__value font-pixel">${stats.completionRate}%</p>
-        <div class="segbar" role="progressbar" aria-label="Task completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${stats.completionRate}">
-          <div class="segbar__fill" style="width: ${stats.completionRate}%"></div>
-        </div>
-        <p class="stat-tile__hint">${stats.completed} / ${stats.total} tasks done</p>
-      </article>
-      <article class="stat-tile tone-yellow">
-        <h3 class="stat-tile__label font-pixel">Current Streak</h3>
-        <p class="stat-tile__value font-pixel">${icon('flame', { size: 22, className: 'text-orange' })} ${progress.streak} ${progress.streak === 1 ? 'day' : 'days'}</p>
-        <p class="stat-tile__hint">Complete a task every day to keep it alive.</p>
-      </article>
-      <article class="stat-tile tone-yellow">
-        <h3 class="stat-tile__label font-pixel">Total XP</h3>
-        <p class="stat-tile__value font-pixel">${icon('star', { size: 22, className: 'text-yellow' })} ${progress.totalXp}</p>
-        <p class="stat-tile__hint">Low 10 · Medium 20 · High 30 XP per task.</p>
-      </article>
-      <article class="stat-tile tone-cyan">
-        <h3 class="stat-tile__label font-pixel">Current Level</h3>
-        <p class="stat-tile__value font-pixel">${icon('trophy', { size: 22, className: 'text-cyan' })} ${progress.level}</p>
-        <div class="segbar segbar--cyan" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="${progress.xpPerLevel}" aria-valuenow="${progress.xpIntoLevel}">
-          <div class="segbar__fill" style="width: ${progress.progressPct}%"></div>
-        </div>
-        <p class="stat-tile__hint">${progress.xpIntoLevel} / ${progress.xpPerLevel} XP to level ${progress.level + 1}</p>
-      </article>
-    </div>
-  `;
-}
-
 /** Donut SVG: lingkaran r=15.915 berkeliling tepat 100, sehingga panjang busur = persen. */
 export function statusDonut(stats) {
   let offset = 25; // mulai dari jam 12
@@ -105,30 +72,6 @@ export function progressChart(series, range) {
           )}
         </div>
       </div>
-    </section>
-  `;
-}
-
-function achievementsPanel(state) {
-  const unlocked = state.gamification.achievements;
-  const count = ACHIEVEMENTS.filter((achievement) => unlocked[achievement.id]).length;
-  return html`
-    <section class="px-panel stats-card stats-card--wide" aria-labelledby="ach-title">
-      <h3 class="px-panel__title font-pixel" id="ach-title">${icon('trophy', { size: 16, className: 'text-yellow' })} Achievements <span class="stats-card__count">${count}/${ACHIEVEMENTS.length}</span></h3>
-      <ul class="achievements">
-        ${ACHIEVEMENTS.map((achievement) => {
-          const when = unlocked[achievement.id];
-          return html`
-            <li class="achievement ${when ? 'is-unlocked' : 'is-locked'} tone-${achievement.color}">
-              <span class="achievement__icon">${icon(when ? achievement.icon : 'lock', { size: 20 })}</span>
-              <div class="achievement__text">
-                <strong class="achievement__title">${achievement.title}</strong>
-                <span class="achievement__desc">${achievement.description}</span>
-                <span class="achievement__state">${when ? html`Unlocked ${formatShortDate(isoToDateKey(when))}` : 'Locked'}</span>
-              </div>
-            </li>`;
-        })}
-      </ul>
     </section>
   `;
 }

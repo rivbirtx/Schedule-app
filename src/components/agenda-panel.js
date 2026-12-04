@@ -38,14 +38,6 @@ function deadlineRow(task) {
   `;
 }
 
-function missionBubble(progress, isToday) {
-  if (!isToday) return '';
-  const text = progress.missionRemaining > 0
-    ? `Today's mission: Selesaikan ${progress.missionRemaining} tugas!`
-    : `Mission complete! Kerja bagus!`;
-  return html`<p class="agenda__bubble" role="status">${text}</p>`;
-}
-
 /**
  * @param {{state: Object, ui: Object, ctx: Object, progress: Object}} props
  */
@@ -87,12 +79,6 @@ export function agendaPanel({ state, ui, ctx, progress }) {
             actionLabel: 'Add Event',
             actionAttrs: `data-action="add-event" data-date="${date}"`,
           })}
-
-      <div class="agenda__scene">
-        <img class="pixelated agenda__tree" src="${assetUrl('assets/images/tree.svg')}" alt="" width="42" height="54" />
-        <img class="pixelated agenda__hero anim-bob" src="${assetUrl('assets/images/hero.svg')}" alt="Pixel Cadet" width="64" height="64" />
-        ${missionBubble(progress, isToday)}
-      </div>
     </section>
   `;
 }
