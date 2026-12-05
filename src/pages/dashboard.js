@@ -1,28 +1,27 @@
 import { html } from '../utils/dom-utils.js';
-import { STATS_RANGES } from '../data/constants.js';
+import { CHART_RANGE } from '../data/constants.js';
 import { computeTaskStats, getActivitySeries } from '../services/task-service.js';
 import { calendarView } from '../components/calendar-view.js';
 import { agendaPanel } from '../components/agenda-panel.js';
-import { renderTasksPage } from './tasks-page.js';
-import { statusDonut, progressChart } from './stats-page.js';
+import { taskList } from '../components/task-list.js';
+import { statusDonut, progressChart } from '../components/charts.js';
 
-export function renderDashboard({ state, ui, ctx, progress }) {
+export function renderDashboard({ state, ui, ctx }) {
   const stats = computeTaskStats(state.tasks);
-  const range = STATS_RANGES.find((item) => item.id === ui.statsRange) ?? STATS_RANGES[0];
-  const series = getActivitySeries(state.tasks, ctx.todayKey, range.days);
+  const series = getActivitySeries(state.tasks, ctx.todayKey, CHART_RANGE.days);
 
   return html`
     <div class="dash">
       <div class="dash__main">
         <div class="dash__tasks">
-          ${renderTasksPage({ state, ui, ctx })}
+          ${taskList({ state, ui, ctx })}
         </div>
         ${calendarView({ state, ui, ctx })}
-        ${agendaPanel({ state, ui, ctx, progress })}
+        ${agendaPanel({ state, ui, ctx })}
       </div>
       <div class="dash__charts">
         ${statusDonut(stats)}
-        ${progressChart(series, range)}
+        ${progressChart(series, CHART_RANGE)}
       </div>
     </div>
   `;

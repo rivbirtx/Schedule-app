@@ -1,7 +1,7 @@
 # Pixel Schedule
 
-Website produktivitas bertema **Retro Arcade 8-bit** (dark mode): Kanban, kalender, agenda, XP, level, streak, dan
-achievement. Dibangun dengan HTML5, **Tailwind CSS v4**, **Vanilla JavaScript (ES Modules)**, dan **Vite** — tanpa
+Website produktivitas bertema **Retro Arcade 8-bit** (dark mode): daftar tugas, kalender, agenda harian, dan grafik
+progres. Dibangun dengan HTML5, **Tailwind CSS v4**, **Vanilla JavaScript (ES Modules)**, dan **Vite** — tanpa
 framework. Data disimpan di LocalStorage.
 
 ## Menjalankan
@@ -28,44 +28,30 @@ npm run test:e2e                    # BASE_URL=http://localhost:4173/ (bawaan)
 
 ## Fitur
 
-- **Dashboard**: 4 kartu statistik, Kanban (To Do / In Progress / Review / Done) dan Today Schedule berdampingan.
-- **Tugas**: tambah, edit, hapus (dengan konfirmasi), subtask, kategori, prioritas, deadline; drag-and-drop **dan**
-  menu "Move to" (untuk keyboard/sentuh); halaman Tasks dengan pencarian, filter status/prioritas/kategori, dan
-  pengurutan deadline/prioritas/tanggal dibuat.
-- **Kalender**: tampilan Month / Week / Day, navigasi, tambah/edit/hapus event, deadline tugas (kotak merah/kuning/
-  hijau) berbeda dari event (batang berwarna), detail hari terpilih, navigasi panah di grid.
-- **Gamification**: XP (Low 10 · Medium 20 · High 30), 100 XP = 1 level, streak harian, 8 achievement. XP hanya
-  diberikan sekali per tugas.
-- **Stats**: completion %, streak, XP, level, donut distribusi status, grafik batang 7/30 hari, achievement — semua
-  dihitung dari data aplikasi.
-- **Settings**: halaman awal, konfirmasi hapus, ekspor/impor JSON, reset data demo, hapus semua data, info versi.
+- **Dashboard** satu halaman: daftar **All Tasks** (cari, filter status/kategori, urut deadline/dibuat), **kalender**
+  (Month / Week / Day), panel **Today Schedule**, serta dua grafik (distribusi status dan Progress 7 hari terakhir).
+- **Tugas**: tambah, edit, hapus (dengan konfirmasi), subtask, kategori, status, deadline; centang untuk selesai.
+- **Kalender**: tambah/edit/hapus event; deadline tugas ditampilkan berbeda dari event; navigasi keyboard.
 - **Penyimpanan**: LocalStorage (`pixelschedule.v1`) dengan versi schema, validasi saat dimuat, dan cadangan otomatis
   jika JSON rusak. Data demo hanya dimuat saat belum ada data.
-- **Responsif**: desktop (sidebar penuh), tablet (sidebar ikon), mobile (bottom navigation); keyboard, fokus
-  terlihat, dan `prefers-reduced-motion` dihormati.
+- **Responsif** dan ramah keyboard; `prefers-reduced-motion` dihormati.
 
 ## Struktur
 
 ```
-pixel-schedule/
-├── index.html              kerangka halaman (sidebar, header, #page, bottom nav, wadah modal/toast)
-├── vite.config.js          Vite + plugin Tailwind v4
-├── docs/                   WBS · ARCHITECTURE · UI-GUIDE · LEARNING-GUIDE
-├── public/assets/images/   ilustrasi pixel art (SVG)
-├── scripts/                generate-pixel-assets.mjs
+Schedule-app/
+├── index.html              kerangka halaman (#page, wadah modal/toast)
 ├── src/
 │   ├── main.js             titik masuk: inisialisasi + render
 │   ├── styles/             input · tokens · base · layout · components · utilities
 │   ├── data/               constants, demo-data, empty-state
-│   ├── utils/              date-utils, dom-utils (html aman), validation, id-generator
-│   ├── services/           task · event · gamification · storage (aturan bisnis, murni)
-│   ├── state/              app-state (state aktif + action)
-│   ├── components/         sidebar, header, kartu, kanban, agenda, kalender, modal, toast, ikon
-│   ├── pages/              dashboard, calendar, tasks, stats, settings
-│   └── features/           kanban (drag-drop), calendar, tasks, settings, navigation, gamification
-└── tests/
-    ├── unit/               84 tes (node --test)
-    └── e2e/smoke.mjs       12 skenario browser (Playwright)
+│   ├── utils/              date-utils, dom-utils, validation, id-generator
+│   ├── services/           task · event · storage (aturan bisnis, murni)
+│   ├── state/              app-state
+│   ├── components/         task-list, charts, agenda, kalender, modal, toast, ikon
+│   ├── pages/              dashboard
+│   └── features/           tasks, calendar (event delegation)
+└── tests/unit/             tes unit (node --test)
 ```
 
 ## Dependency

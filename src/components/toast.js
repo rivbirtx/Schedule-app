@@ -1,6 +1,6 @@
 /**
  * toast.js
- * Notifikasi singkat di pojok layar (XP, level up, achievement, sukses, error).
+ * Notifikasi singkat di pojok layar (sukses, info, error).
  * Wadahnya (#toast-root) berada di luar #app dan memiliki aria-live="polite",
  * jadi pembaca layar membacakan pesan baru tanpa mengganggu.
  */
@@ -9,9 +9,6 @@ import { icon } from './icons.js';
 
 // type -> ikon + warna + lama tampil (ms)
 const TOAST_TYPES = {
-  xp: { icon: 'star', tone: 'yellow', duration: 2800 },
-  levelup: { icon: 'trophy', tone: 'pink', duration: 4500 },
-  achievement: { icon: 'trophy', tone: 'purple', duration: 5000 },
   success: { icon: 'check', tone: 'green', duration: 2600 },
   info: { icon: 'clock', tone: 'cyan', duration: 3500 },
   error: { icon: 'alert', tone: 'red', duration: 6500 },

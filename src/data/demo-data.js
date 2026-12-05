@@ -2,9 +2,9 @@ import { createEmptyState } from './empty-state.js';
 import { addDays } from '../utils/date-utils.js';
 
 /**
- * Data demo mengikuti gambar referensi. Tanggal dibuat RELATIF terhadap hari ini
+ * Data demo untuk tampilan awal. Tanggal dibuat RELATIF terhadap hari ini
  * (offset hari) agar demo selalu terlihat segar. Hanya dimuat saat belum ada data pengguna
- * atau saat pengguna menekan "Reset Demo Data".
+ * (tidak ada data tersimpan).
  *
  * @param {string} todayKey 'YYYY-MM-DD'
  */
@@ -40,16 +40,6 @@ export function createDemoState(todayKey) {
     task('demo_t7', 'Pelajari Tailwind CSS', 'done', 'Learning', -1, { createdOffset: -6, doneOffset: -1 }),
     task('demo_t8', 'Buat Presentasi', 'done', 'Presentation', -2, { createdOffset: -5, doneOffset: -2 }),
   ];
-
-  // Dua tugas selesai sudah mendapat XP (10 + 10) pada tanggal selesainya -> streak awal 2 hari.
-  state.gamification.awardedTasks = {
-    demo_t7: { xp: 10, awardedDate: addDays(todayKey, -1) },
-    demo_t8: { xp: 10, awardedDate: addDays(todayKey, -2) },
-  };
-  state.gamification.achievements = {
-    first_quest: isoAt(-2, '15:00'),
-    planner: isoAt(-1, '10:00'), // demo sudah punya >= 3 event
-  };
 
   state.events = [
     { id: 'demo_e1', title: 'Meeting Tim', date: todayKey, startTime: '08:00', endTime: '09:00', color: 'cyan', notes: '' },

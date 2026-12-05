@@ -19,8 +19,7 @@ h1, h2, h3, h4 {
 }
 
 /* Heading arcade */
-.font-pixel,
-.px-title {
+.font-pixel {
   @apply font-normal tracking-normal leading-normal;
   font-family: var(--font-pixel);
 }
@@ -32,12 +31,6 @@ button {
 button:disabled,
 [aria-disabled="true"] {
   cursor: not-allowed;
-}
-
-/* Gambar pixel art harus tetap tajam saat diskalakan */
-img.pixelated {
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
 }
 
 /* Focus ring kuning tebal: terlihat jelas untuk pengguna keyboard */

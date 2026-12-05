@@ -3,8 +3,8 @@
  * "Otak" aplikasi: menyimpan state yang sedang aktif dan menjadi PINTU TUNGGAL untuk mengubahnya.
  *
  * Ada dua jenis state:
- *   1. DATA (disimpan ke LocalStorage): tasks, events, gamification, settings.
- *   2. UI   (hanya di memori)         : halaman aktif, filter, view kalender, menu kartu yang terbuka.
+ *   1. DATA (disimpan ke LocalStorage): tasks, events.
+ *   2. UI   (hanya di memori)         : filter daftar tugas, view kalender, tanggal agenda.
  *
  * Alur setiap perubahan data:
  *   komponen/feature memanggil action (mis. addTask)
@@ -16,11 +16,11 @@
  * sehingga tidak ada ketergantungan melingkar dengan lapisan tampilan.
  */
 
-import { DEFAULT_SETTINGS, STORAGE_KEY, TASK_SORTS, PAGE_IDS } from '../data/constants.js';
+import { STORAGE_KEY, TASK_SORTS } from '../data/constants.js';
 import { createEmptyState } from '../data/empty-state.js';
 import { createDemoState } from '../data/demo-data.js';
 import { createTimeContext } from '../utils/date-utils.js';
-import { loadState, saveState, importStateText } from '../services/storage-service.js';
+import { loadState, saveState } from '../services/storage-service.js';
 import * as taskService from '../services/task-service.js';
 import * as eventService from '../services/event-service.js';
 
@@ -38,12 +38,9 @@ const noticeListeners = new Set();
 
 function createInitialUi(todayKey) {
   return {
-    page: 'dashboard',
     agendaDate: todayKey, // tanggal di panel Today Schedule
     calendar: { view: 'month', date: todayKey, selected: todayKey },
     taskFilters: { query: '', status: 'all', category: 'all', sort: 'due', direction: 'asc' },
-    menuTaskId: null, // kartu Kanban yang menu aksinya sedang terbuka
-    statsRange: '7',
   };
 }
 
@@ -92,7 +89,7 @@ export function initApp(storage) {
     emitNotice({
       type: 'error',
       message: 'Saved data was corrupted. A backup copy was kept; starting with an empty board.',
-      detail: 'Settings -> Data -> Download backup',
+      detail: 'The raw data was kept under the key pixelschedule.v1.backup.',
     });
   } else {
     state = createDemoState(ctx.todayKey);
@@ -100,7 +97,6 @@ export function initApp(storage) {
   storageAvailable = loaded.status !== 'unavailable';
 
   ui = createInitialUi(ctx.todayKey);
-  ui.page = PAGE_IDS.includes(state.settings.defaultPage) ? state.settings.defaultPage : 'dashboard';
   if (loaded.status === 'empty') persist();
   if (loaded.status === 'unavailable') {
     emitNotice({ type: 'error', message: 'LocalStorage is unavailable. Changes will be lost on reload.' });
@@ -128,12 +124,11 @@ export function reloadFromStorage() {
 }
 export { STORAGE_KEY };
 
-/** Terapkan hasil service: ganti state, simpan, kirim notices. @returns hasil yang sama */
+/** Terapkan hasil service: ganti state, simpan, beri tahu subscriber. @returns hasil yang sama */
 function commit(result) {
   if (!result.ok) return result;
   state = result.state;
   persist();
-  (result.notices ?? []).forEach(emitNotice);
   notify();
   return result;
 }
@@ -144,71 +139,20 @@ function commit(result) {
 
 export const addTask = (input) => commit(taskService.createTask(state, input, createTimeContext()));
 export const editTask = (taskId, input) => commit(taskService.updateTask(state, taskId, input, createTimeContext()));
-export const removeTask = (taskId) => {
-  if (ui.menuTaskId === taskId) ui = { ...ui, menuTaskId: null };
-  return commit(taskService.deleteTask(state, taskId));
-};
-export const moveTaskToStatus = (taskId, status, beforeId = null) => {
-  ui = { ...ui, menuTaskId: null };
-  return commit(taskService.moveTask(state, taskId, status, createTimeContext(), beforeId));
-};
+export const removeTask = (taskId) => commit(taskService.deleteTask(state, taskId));
 export const toggleTaskDone = (taskId) => commit(taskService.toggleTaskDone(state, taskId, createTimeContext()));
-export const toggleSubtask = (taskId, subtaskId) => commit(taskService.toggleSubtask(state, taskId, subtaskId));
 
 // ---------------------------------------------------------------------------
 // Action: event
 // ---------------------------------------------------------------------------
 
-export const addEvent = (input) => commit(eventService.createEvent(state, input, createTimeContext()));
+export const addEvent = (input) => commit(eventService.createEvent(state, input));
 export const editEvent = (eventId, input) => commit(eventService.updateEvent(state, eventId, input));
 export const removeEvent = (eventId) => commit(eventService.deleteEvent(state, eventId));
 
 // ---------------------------------------------------------------------------
-// Action: pengaturan & data
-// ---------------------------------------------------------------------------
-
-export function updateSettings(patch) {
-  state = { ...state, settings: { ...state.settings, ...patch } };
-  persist();
-  notify();
-}
-
-/** Ganti seluruh tugas/event/XP dengan data demo. Pengaturan pengguna dipertahankan. */
-export function resetToDemoData() {
-  const demo = createDemoState(createTimeContext().todayKey);
-  state = { ...demo, settings: state.settings };
-  ui = { ...ui, menuTaskId: null };
-  persist();
-  notify();
-}
-
-/** Hapus semua tugas, event, dan XP (mulai dari nol). Pengaturan dipertahankan. */
-export function clearAllData() {
-  state = { ...createEmptyState(), settings: state.settings };
-  ui = { ...ui, menuTaskId: null };
-  persist();
-  notify();
-}
-
-/** @returns {{ok: boolean, error?: string, problems?: string[]}} */
-export function importData(text) {
-  const result = importStateText(text);
-  if (!result.ok) return result;
-  state = result.state;
-  persist();
-  notify();
-  return result;
-}
-
-// ---------------------------------------------------------------------------
 // Action: UI (tidak disimpan)
 // ---------------------------------------------------------------------------
-
-export function setPage(page) {
-  if (!PAGE_IDS.includes(page) || ui.page === page) return;
-  ui = { ...ui, page, menuTaskId: null };
-  notify();
-}
 
 export function setAgendaDate(dateKey) {
   ui = { ...ui, agendaDate: dateKey };
@@ -222,7 +166,7 @@ export function setCalendar(patch) {
 }
 
 /**
- * Ubah filter halaman Tasks. Jika `sort` diganti tanpa `direction`,
+ * Ubah filter daftar All Tasks. Jika `sort` diganti tanpa `direction`,
  * arah pengurutan kembali ke bawaan jenis pengurutan itu.
  */
 export function setTaskFilters(patch) {
@@ -239,16 +183,6 @@ export function resetTaskFilters() {
   notify();
 }
 
-export function setMenuTask(taskId) {
-  ui = { ...ui, menuTaskId: taskId };
-  notify();
-}
-
-export function setStatsRange(rangeId) {
-  ui = { ...ui, statsRange: rangeId };
-  notify();
-}
-
 /** Untuk pengujian: kembalikan modul ke kondisi awal. */
 export function __resetForTests() {
   state = createEmptyState();
@@ -259,5 +193,3 @@ export function __resetForTests() {
   subscribers.clear();
   noticeListeners.clear();
 }
-
-export { DEFAULT_SETTINGS };

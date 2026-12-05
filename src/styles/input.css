@@ -5,8 +5,8 @@
  *   1. tailwindcss    -> reset + utility class (Tailwind v4: satu baris, tanpa tailwind.config.js)
  *   2. tokens.css     -> @theme: warna, font, shadow (SUMBER TUNGGAL nilai desain)
  *   3. base.css       -> gaya elemen dasar (body, heading, focus ring)
- *   4. layout.css     -> kerangka halaman (sidebar, header, bottom nav, grid halaman)
- *   5. components.css -> komponen arcade (panel, tombol, badge, kartu, kalender, modal, ...)
+ *   4. layout.css     -> kerangka halaman (area halaman, grid dashboard)
+ *   5. components.css -> komponen arcade (panel, tombol, badge, daftar tugas, kalender, agenda, grafik, modal, ...)
  *   6. utilities.css  -> helper kecil (tone-*, visually-hidden, animasi)
  *
  * `layer(...)` menaruh CSS kita di layer Tailwind yang sesuai. Akibatnya class utility

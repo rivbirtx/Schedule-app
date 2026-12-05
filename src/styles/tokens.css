@@ -26,7 +26,6 @@
   --color-green: #10b981;
   --color-purple: #8b5cf6;
   --color-red: #ef4444;
-  --color-orange: #fb923c;     /* api streak */
 
   /* ---- Tipografi ---- */
   --font-pixel: "Press Start 2P", ui-monospace, "Cascadia Mono", "Courier New", monospace;
@@ -42,7 +41,4 @@
 
 :root {
   --border-width: 2px;          /* border tegas di seluruh UI */
-  --sidebar-width: 11.5rem;     /* lebar sidebar desktop */
-  --sidebar-width-compact: 4.75rem; /* lebar sidebar tablet (hanya ikon) */
-  --bottom-nav-height: 4.25rem;
 }

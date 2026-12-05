@@ -3,7 +3,7 @@
  * CRUD event kalender + query "apa saja yang terjadi pada tanggal X".
  *
  * Kalender (Month/Week/Day) dan agenda harian di dashboard SAMA-SAMA memanggil fungsi di sini,
- * sehingga keduanya selalu menampilkan data yang sama (WBS 5.6).
+ * sehingga keduanya selalu menampilkan data yang sama.
  *
  * Ada dua jenis item pada sebuah tanggal:
  *   - event      : punya jam mulai & selesai (state.events)
@@ -13,7 +13,6 @@
 import { validateEventInput } from '../utils/validation.js';
 import { generateId } from '../utils/id-generator.js';
 import { timeToMinutes } from '../utils/date-utils.js';
-import { unlockAchievements, buildRewardNotices } from './gamification-service.js';
 
 const findEvent = (state, eventId) => state.events.find((event) => event.id === eventId);
 
@@ -22,13 +21,12 @@ const byStartTime = (a, b) =>
   timeToMinutes(a.endTime) - timeToMinutes(b.endTime) ||
   a.title.localeCompare(b.title);
 
-export function createEvent(state, input, ctx) {
+export function createEvent(state, input) {
   const check = validateEventInput(input);
   if (!check.ok) return { ok: false, state, errors: check.errors };
   const event = { id: generateId('event'), ...check.value };
   const overlaps = findOverlappingEvents(state, event);
-  const achievements = unlockAchievements({ ...state, events: [...state.events, event] }, ctx);
-  return { ok: true, event, overlaps, state: achievements.state, notices: buildRewardNotices({ unlocked: achievements.unlocked }) };
+  return { ok: true, event, overlaps, state: { ...state, events: [...state.events, event] } };
 }
 
 export function updateEvent(state, eventId, input) {
@@ -38,12 +36,12 @@ export function updateEvent(state, eventId, input) {
   const event = { id: eventId, ...check.value };
   const overlaps = findOverlappingEvents(state, event);
   const events = state.events.map((item) => (item.id === eventId ? event : item));
-  return { ok: true, event, overlaps, state: { ...state, events }, notices: [] };
+  return { ok: true, event, overlaps, state: { ...state, events } };
 }
 
 export function deleteEvent(state, eventId) {
   if (!findEvent(state, eventId)) return { ok: false, state, error: 'Event not found.' };
-  return { ok: true, state: { ...state, events: state.events.filter((event) => event.id !== eventId) }, notices: [] };
+  return { ok: true, state: { ...state, events: state.events.filter((event) => event.id !== eventId) } };
 }
 
 /**

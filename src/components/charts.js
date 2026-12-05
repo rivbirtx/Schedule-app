@@ -1,18 +1,13 @@
 /**
- * stats-page.js
- * Halaman Stats. SEMUA angka dihitung dari data aplikasi:
- *   - kartu ringkasan : task-service.computeTaskStats + gamification-service.getProgress
- *   - donut distribusi: computeTaskStats().byStatus
- *   - grafik batang   : task-service.getActivitySeries (dibuat vs selesai per hari)
- *   - achievement     : features/gamification/achievements.js + state.gamification.achievements
- * Grafik dibuat dengan HTML/CSS + SVG sederhana (tanpa library chart).
+ * charts.js
+ * Dua grafik di bagian bawah dashboard (dihitung dari data aplikasi):
+ *   - statusDonut   : distribusi status tugas (task-service.computeTaskStats().byStatus)
+ *   - progressChart : tugas dibuat vs selesai per hari (task-service.getActivitySeries)
+ * Dibuat dengan HTML/CSS + SVG sederhana (tanpa library chart).
  */
 import { html } from '../utils/dom-utils.js';
-import { STATUSES, STATS_RANGES } from '../data/constants.js';
-import { computeTaskStats, getActivitySeries } from '../services/task-service.js';
-import { ACHIEVEMENTS } from '../features/gamification/achievements.js';
-import { getWeekdayShort, getDayNumber, formatShortDate, isoToDateKey } from '../utils/date-utils.js';
-import { icon } from '../components/icons.js';
+import { STATUSES } from '../data/constants.js';
+import { getWeekdayShort, formatShortDate } from '../utils/date-utils.js';
 
 /** Donut SVG: lingkaran r=15.915 berkeliling tepat 100, sehingga panjang busur = persen. */
 export function statusDonut(stats) {
@@ -49,7 +44,6 @@ export function statusDonut(stats) {
 
 export function progressChart(series, range) {
   const max = Math.max(1, ...series.flatMap((entry) => [entry.created, entry.completed]));
-  const dense = series.length > 10;
   return html`
     <section class="px-panel stats-card" aria-labelledby="chart-title">
       <h3 class="px-panel__title font-pixel" id="chart-title">Progress Chart</h3>
@@ -57,7 +51,7 @@ export function progressChart(series, range) {
         <li><span class="legend__swatch tone-blue"></span> Created</li>
         <li><span class="legend__swatch tone-green"></span> Completed</li>
       </ul>
-      <div class="bars ${dense ? 'bars--dense' : ''}" role="img" aria-label="Tasks created and completed per day, ${range.label.toLowerCase()}. ${series.map((e) => `${formatShortDate(e.dateKey)}: ${e.created} created, ${e.completed} completed`).join('; ')}">
+      <div class="bars" role="img" aria-label="Tasks created and completed per day, ${range.label.toLowerCase()}. ${series.map((e) => `${formatShortDate(e.dateKey)}: ${e.created} created, ${e.completed} completed`).join('; ')}">
         <div class="bars__scale" aria-hidden="true"><span>${max}</span><span>${Math.round(max / 2)}</span><span>0</span></div>
         <div class="bars__plot">
           ${series.map(
@@ -67,37 +61,11 @@ export function progressChart(series, range) {
                   <span class="bar tone-blue" style="height: ${(entry.created / max) * 100}%"></span>
                   <span class="bar tone-green" style="height: ${(entry.completed / max) * 100}%"></span>
                 </div>
-                <span class="bars__label">${dense ? (getDayNumber(entry.dateKey) % 5 === 0 || entry === series[0] ? getDayNumber(entry.dateKey) : '') : getWeekdayShort(entry.dateKey)}</span>
+                <span class="bars__label">${getWeekdayShort(entry.dateKey)}</span>
               </div>`,
           )}
         </div>
       </div>
     </section>
-  `;
-}
-
-export function renderStatsPage({ state, ui, ctx, progress }) {
-  const stats = computeTaskStats(state.tasks);
-  const range = STATS_RANGES.find((item) => item.id === ui.statsRange) ?? STATS_RANGES[0];
-  const series = getActivitySeries(state.tasks, ctx.todayKey, range.days);
-
-  return html`
-    <div class="stats-page">
-      <div class="stats-page__bar">
-        <h2 class="px-panel__title font-pixel">STATISTICS</h2>
-        <label class="stats-range">
-          <span class="visually-hidden">Time range</span>
-          <select class="px-input px-select" data-stats-range data-focus-id="stats-range">
-            ${STATS_RANGES.map((item) => html`<option value="${item.id}" ${item.id === range.id ? 'selected' : ''}>${item.label}</option>`)}
-          </select>
-        </label>
-      </div>
-      ${summaryTiles(stats, progress)}
-      <div class="stats-grid">
-        ${statusDonut(stats)}
-        ${progressChart(series, range)}
-      </div>
-      ${achievementsPanel(state)}
-    </div>
   `;
 }

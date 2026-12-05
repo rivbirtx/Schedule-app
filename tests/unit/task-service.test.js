@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createEmptyState } from '../../src/data/empty-state.js';
 import {
-  createTask, updateTask, deleteTask, moveTask, toggleTaskDone, toggleSubtask,
-  groupTasksByStatus, filterAndSortTasks, computeTaskStats, isOverdue,
+  createTask, updateTask, deleteTask, toggleTaskDone,
+  filterAndSortTasks, computeTaskStats, isOverdue,
 } from '../../src/services/task-service.js';
 import { makeCtx, validTaskInput } from './helpers.js';
 
@@ -40,11 +40,11 @@ test('createTask dengan input salah mengembalikan errors dan tidak mengubah stat
 
 test('updateTask mengubah field tetapi mempertahankan id, createdAt, posisi', () => {
   const { state, ids } = stateWith({ title: 'A' }, { title: 'B' });
-  const result = updateTask(state, ids[0], validTaskInput({ title: 'A2', priority: 'high' }), ctx);
+  const result = updateTask(state, ids[0], validTaskInput({ title: 'A2', category: 'Document' }), ctx);
   assert.equal(result.ok, true);
   assert.equal(result.state.tasks[0].id, ids[0]);
   assert.equal(result.state.tasks[0].title, 'A2');
-  assert.equal(result.state.tasks[0].priority, 'high');
+  assert.equal(result.state.tasks[0].category, 'Document');
   assert.equal(result.state.tasks[1].title, 'B');
 });
 
@@ -60,43 +60,6 @@ test('deleteTask menghapus tugas', () => {
   assert.equal(deleteTask(state, 'nope').ok, false);
 });
 
-test('moveTask mengubah status dan menaruh kartu di akhir kolom tujuan', () => {
-  const { state, ids } = stateWith(
-    { title: 'A', status: 'todo' }, { title: 'B', status: 'in_progress' }, { title: 'C', status: 'in_progress' },
-  );
-  const result = moveTask(state, ids[0], 'in_progress', ctx);
-  assert.equal(result.state.tasks.find((t) => t.id === ids[0]).status, 'in_progress');
-  const column = groupTasksByStatus(result.state.tasks).in_progress.map((t) => t.title);
-  assert.deepEqual(column, ['B', 'C', 'A']);
-});
-
-test('moveTask dengan beforeId menyisipkan sebelum kartu itu (reorder)', () => {
-  const { state, ids } = stateWith(
-    { title: 'A', status: 'todo' }, { title: 'B', status: 'todo' }, { title: 'C', status: 'todo' },
-  );
-  const result = moveTask(state, ids[2], 'todo', ctx, ids[0]);
-  assert.deepEqual(result.state.tasks.map((t) => t.title), ['C', 'A', 'B']);
-});
-
-test('moveTask ke status yang sama tanpa beforeId tidak mengubah urutan', () => {
-  const { state, ids } = stateWith({ title: 'A' }, { title: 'B' }, { title: 'C' });
-  const result = moveTask(state, ids[1], 'todo', ctx);
-  assert.deepEqual(result.state.tasks.map((t) => t.title), ['A', 'B', 'C']);
-});
-
-test('moveTask menolak status tidak dikenal', () => {
-  const { state, ids } = stateWith({ title: 'A' });
-  assert.equal(moveTask(state, ids[0], 'archived', ctx).ok, false);
-});
-
-test('moveTask mengatur completedAt: done -> terisi, keluar dari done -> null', () => {
-  const { state, ids } = stateWith({ title: 'A' });
-  const done = moveTask(state, ids[0], 'done', ctx);
-  assert.equal(done.state.tasks[0].completedAt, ctx.nowIso);
-  const reopened = moveTask(done.state, ids[0], 'review', ctx);
-  assert.equal(reopened.state.tasks[0].completedAt, null);
-});
-
 test('toggleTaskDone bolak-balik done <-> todo', () => {
   const { state, ids } = stateWith({ title: 'A' });
   const done = toggleTaskDone(state, ids[0], ctx);
@@ -104,13 +67,7 @@ test('toggleTaskDone bolak-balik done <-> todo', () => {
   assert.equal(toggleTaskDone(done.state, ids[0], ctx).state.tasks[0].status, 'todo');
 });
 
-test('toggleSubtask membalik satu subtask', () => {
-  const { state, ids } = stateWith({ subtasks: [{ id: 's1', title: 'x', done: false }, { id: 's2', title: 'y', done: false }] });
-  const result = toggleSubtask(state, ids[0], 's2');
-  assert.deepEqual(result.state.tasks[0].subtasks.map((s) => s.done), [false, true]);
-});
-
-test('filterAndSortTasks: pencarian, status, prioritas, kategori', () => {
+test('filterAndSortTasks: pencarian, status, kategori', () => {
   const { state } = stateWith(
     { title: 'Desain Login', status: 'todo', priority: 'high', category: 'UI/UX', description: 'pixel art' },
     { title: 'Bug upload', status: 'review', priority: 'low', category: 'Backend' },
@@ -121,13 +78,12 @@ test('filterAndSortTasks: pencarian, status, prioritas, kategori', () => {
   assert.deepEqual(filterAndSortTasks(tasks, { query: 'pixel' }).length, 1); // cari di deskripsi
   assert.deepEqual(filterAndSortTasks(tasks, { query: 'backend' }).length, 1); // cari di kategori
   assert.equal(filterAndSortTasks(tasks, { status: 'done' }).length, 1);
-  assert.equal(filterAndSortTasks(tasks, { priority: 'high' }).length, 1);
   assert.equal(filterAndSortTasks(tasks, { category: 'Document' }).length, 1);
-  assert.equal(filterAndSortTasks(tasks, { status: 'done', priority: 'high' }).length, 0);
+  assert.equal(filterAndSortTasks(tasks, { status: 'done', category: 'UI/UX' }).length, 0);
   assert.equal(filterAndSortTasks(tasks, {}).length, 3);
 });
 
-test('filterAndSortTasks: urut deadline (tanpa deadline selalu terakhir), prioritas, created', () => {
+test('filterAndSortTasks: urut deadline (tanpa deadline selalu terakhir) dan created', () => {
   const { state } = stateWith(
     { title: 'late', dueDate: '2026-11-01', priority: 'low' },
     { title: 'none', dueDate: '', priority: 'high' },
@@ -136,8 +92,6 @@ test('filterAndSortTasks: urut deadline (tanpa deadline selalu terakhir), priori
   const titles = (opts) => filterAndSortTasks(state.tasks, opts).map((t) => t.title);
   assert.deepEqual(titles({ sort: 'due', direction: 'asc' }), ['soon', 'late', 'none']);
   assert.deepEqual(titles({ sort: 'due', direction: 'desc' }), ['late', 'soon', 'none']);
-  assert.deepEqual(titles({ sort: 'priority' }), ['none', 'soon', 'late']); // bawaan: tertinggi dulu
-  assert.deepEqual(titles({ sort: 'priority', direction: 'asc' }), ['late', 'soon', 'none']);
 });
 
 test('computeTaskStats dihitung dari data', () => {
@@ -164,7 +118,7 @@ test('isOverdue', () => {
 test('getActivitySeries menghitung tugas dibuat & selesai per hari', async () => {
   const { getActivitySeries } = await import('../../src/services/task-service.js');
   const { state, ids } = stateWith({ title: 'A' }, { title: 'B' });
-  const done = moveTask(state, ids[0], 'done', ctx).state; // dibuat & selesai hari ini
+  const done = toggleTaskDone(state, ids[0], ctx).state; // dibuat & selesai hari ini
   const series = getActivitySeries(done.tasks, ctx.todayKey, 7);
   assert.equal(series.length, 7);
   assert.equal(series[0].dateKey, '2026-10-16');

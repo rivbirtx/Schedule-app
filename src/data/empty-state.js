@@ -1,14 +1,10 @@
-import { SCHEMA_VERSION, DEFAULT_SETTINGS } from './constants.js';
+import { SCHEMA_VERSION } from './constants.js';
 
 /**
  * Bentuk (schema) data aplikasi. Hanya data ini yang disimpan ke LocalStorage.
  *
- * - tasks[]                  : daftar tugas (sumber data tunggal untuk Kanban, Tasks, Stats, kalender)
- * - events[]                 : daftar event kalender
- * - gamification.awardedTasks: { [taskId]: { xp, awardedDate } } -> catatan XP yang sudah
- *                              diberikan. XP, level, dan streak SEMUA diturunkan dari sini.
- * - gamification.achievements: { [achievementId]: isoTimestamp }
- * - settings                 : preferensi pengguna
+ * - tasks[]  : daftar tugas (sumber data tunggal untuk daftar tugas, grafik, kalender, agenda)
+ * - events[] : daftar event kalender
  *
  * @returns {import('../utils/validation.js').AppState}
  */
@@ -17,7 +13,5 @@ export function createEmptyState() {
     schemaVersion: SCHEMA_VERSION,
     tasks: [],
     events: [],
-    gamification: { awardedTasks: {}, achievements: {} },
-    settings: { ...DEFAULT_SETTINGS },
   };
 }

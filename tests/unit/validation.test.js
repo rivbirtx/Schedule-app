@@ -12,9 +12,9 @@ test('tugas valid lolos dan dirapikan', () => {
 });
 
 test('judul kosong, status/prioritas salah, tanggal mustahil ditolak', () => {
-  const result = validateTaskInput(validTaskInput({ title: '   ', status: 'x', priority: 'y', dueDate: '2026-02-31' }));
+  const result = validateTaskInput(validTaskInput({ title: '   ', status: 'x', dueDate: '2026-02-31' }));
   assert.equal(result.ok, false);
-  assert.ok(result.errors.title && result.errors.status && result.errors.priority && result.errors.dueDate);
+  assert.ok(result.errors.title && result.errors.status && result.errors.dueDate);
 });
 
 test('judul terlalu panjang ditolak', () => {
@@ -67,14 +67,3 @@ test('sanitizeState membuang item rusak dan id ganda', () => {
   assert.ok(problems.length >= 2);
 });
 
-test('sanitizeState membuang catatan XP tidak masuk akal', () => {
-  const raw = createEmptyState();
-  raw.gamification.awardedTasks = {
-    ok: { xp: 20, priority: 'medium', awardedDate: '2026-10-22' },
-    negatif: { xp: -5, priority: 'low', awardedDate: '2026-10-22' },
-    raksasa: { xp: 99999, priority: 'high', awardedDate: '2026-10-22' },
-    tanggalRusak: { xp: 10, priority: 'low', awardedDate: 'kemarin' },
-  };
-  const { state } = sanitizeState(raw);
-  assert.deepEqual(Object.keys(state.gamification.awardedTasks), ['ok']);
-});

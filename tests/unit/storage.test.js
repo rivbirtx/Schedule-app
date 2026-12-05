@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { STORAGE_KEY, BACKUP_KEY } from '../../src/data/constants.js';
 import { createDemoState } from '../../src/data/demo-data.js';
 import {
-  loadState, saveState, exportStateText, importStateText, getBackupText,
+  loadState, saveState,
 } from '../../src/services/storage-service.js';
 import * as app from '../../src/state/app-state.js';
 import { MemoryStorage, FullStorage, validTaskInput } from './helpers.js';
@@ -28,7 +28,6 @@ test('JSON rusak -> dicadangkan ke BACKUP_KEY, status recovered', () => {
   const loaded = loadState(storage);
   assert.equal(loaded.status, 'recovered');
   assert.equal(storage.getItem(BACKUP_KEY), '{rusak');
-  assert.equal(getBackupText(storage), '{rusak');
 });
 
 test('schema asing -> dicadangkan, bukan ditimpa diam-diam', () => {
@@ -45,15 +44,6 @@ test('storage penuh: saveState mengembalikan false tanpa melempar error', () => 
 test('storage tidak tersedia: loadState status unavailable', () => {
   const broken = { getItem() { throw new Error('blocked'); } };
   assert.equal(loadState(broken).status, 'unavailable');
-});
-
-test('export/import round-trip dan penolakan file tidak valid', () => {
-  const demo = createDemoState('2026-10-22');
-  const imported = importStateText(exportStateText(demo));
-  assert.equal(imported.ok, true);
-  assert.equal(imported.state.tasks.length, demo.tasks.length);
-  assert.equal(importStateText('bukan json').ok, false);
-  assert.equal(importStateText('{"schemaVersion":7}').ok, false);
 });
 
 // ---- Integrasi state + storage (WBS 7.4 - 7.6) -------------------------------
@@ -80,19 +70,17 @@ test('data demo TIDAK menimpa data pengguna yang sudah ada', () => {
 test('perubahan tersimpan dan bertahan setelah "reload" (init ulang)', () => {
   const storage = new MemoryStorage();
   app.initApp(storage);
-  const added = app.addTask(validTaskInput({ title: 'Persist me', priority: 'high' }));
-  app.moveTaskToStatus(added.task.id, 'done');
-  const xpBefore = JSON.parse(storage.getItem(STORAGE_KEY)).gamification.awardedTasks[added.task.id].xp;
-  assert.equal(xpBefore, 30);
+  const added = app.addTask(validTaskInput({ title: 'Persist me' }));
+  app.toggleTaskDone(added.task.id);
+  assert.ok(JSON.parse(storage.getItem(STORAGE_KEY)).tasks.some((t) => t.id === added.task.id && t.status === 'done'));
 
   app.__resetForTests();
   app.initApp(storage);
   const task = app.getState().tasks.find((t) => t.id === added.task.id);
   assert.equal(task.status, 'done');
-  // XP tidak diberikan lagi setelah reload + buka/tutup ulang
-  app.moveTaskToStatus(task.id, 'todo');
-  app.moveTaskToStatus(task.id, 'done');
-  assert.equal(app.getState().gamification.awardedTasks[task.id].xp, 30);
+  // buka kembali lalu selesaikan lagi tetap berfungsi setelah reload
+  app.toggleTaskDone(task.id);
+  assert.equal(app.getState().tasks.find((t) => t.id === task.id).status, 'todo');
 });
 
 test('data rusak: aplikasi mulai kosong, memberi notice, backup tersimpan', () => {
@@ -127,28 +115,9 @@ test('action gagal (input salah) tidak mengubah state dan tidak memanggil subscr
   assert.equal(calls, 0);
 });
 
-test('resetToDemoData mempertahankan pengaturan; clearAllData mengosongkan', () => {
-  app.initApp(new MemoryStorage());
-  app.updateSettings({ confirmDelete: false, defaultPage: 'tasks' });
-  app.clearAllData();
-  assert.equal(app.getState().tasks.length, 0);
-  assert.equal(app.getState().settings.confirmDelete, false);
-  app.resetToDemoData();
-  assert.ok(app.getState().tasks.length > 0);
-  assert.equal(app.getState().settings.defaultPage, 'tasks');
-});
-
-test('importData valid mengganti state, tidak valid dibiarkan', () => {
-  app.initApp(new MemoryStorage());
-  const bad = app.importData('{}');
-  assert.equal(bad.ok, false);
-  const text = exportStateText(createDemoState('2026-10-22'));
-  assert.equal(app.importData(text).ok, true);
-});
-
 test('setTaskFilters: ganti sort mengembalikan arah bawaan', () => {
   app.initApp(new MemoryStorage());
-  app.setTaskFilters({ sort: 'priority' });
+  app.setTaskFilters({ sort: 'created' });
   assert.equal(app.getUi().taskFilters.direction, 'desc');
   app.setTaskFilters({ direction: 'asc' });
   assert.equal(app.getUi().taskFilters.direction, 'asc');

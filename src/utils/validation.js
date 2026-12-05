@@ -28,7 +28,7 @@
 
 import {
   STATUS_IDS, CATEGORY_IDS, EVENT_COLORS, DEFAULT_CATEGORY,
-  DEFAULT_SETTINGS, PAGE_IDS, LIMITS, SCHEMA_VERSION,
+  LIMITS, SCHEMA_VERSION,
 } from '../data/constants.js';
 import { isValidDateKey, isValidTime, timeToMinutes } from './date-utils.js';
 import { generateId } from './id-generator.js';
@@ -172,28 +172,5 @@ export function sanitizeState(raw) {
   if (tasks.length !== raw.tasks.length) problems.push(`${raw.tasks.length - tasks.length} invalid task(s) dropped`);
   if (events.length !== raw.events.length) problems.push(`${raw.events.length - events.length} invalid event(s) dropped`);
 
-  const gamification = { awardedTasks: {}, achievements: {} };
-  const rawAwards = isPlainObject(raw.gamification?.awardedTasks) ? raw.gamification.awardedTasks : {};
-  for (const [taskId, award] of Object.entries(rawAwards)) {
-    if (!isPlainObject(award)) continue;
-    const xp = Number(award.xp);
-    if (!Number.isFinite(xp) || xp < 0 || xp > 1000 || !isValidDateKey(award.awardedDate)) continue;
-    gamification.awardedTasks[taskId] = {
-      xp: Math.round(xp),
-      awardedDate: award.awardedDate,
-    };
-  }
-  const rawAchievements = isPlainObject(raw.gamification?.achievements) ? raw.gamification.achievements : {};
-  for (const [id, unlockedAt] of Object.entries(rawAchievements)) {
-    if (typeof unlockedAt === 'string') gamification.achievements[id] = unlockedAt;
-  }
-
-  const rawSettings = isPlainObject(raw.settings) ? raw.settings : {};
-  const settings = {
-    defaultPage: PAGE_IDS.includes(rawSettings.defaultPage) ? rawSettings.defaultPage : DEFAULT_SETTINGS.defaultPage,
-    confirmDelete:
-      typeof rawSettings.confirmDelete === 'boolean' ? rawSettings.confirmDelete : DEFAULT_SETTINGS.confirmDelete,
-  };
-
-  return { state: { schemaVersion: SCHEMA_VERSION, tasks, events, gamification, settings }, problems };
+  return { state: { schemaVersion: SCHEMA_VERSION, tasks, events }, problems };
 }

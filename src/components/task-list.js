@@ -1,17 +1,21 @@
 /**
- * tasks-page.js
- * Halaman Tasks: daftar semua tugas dengan pencarian, filter (status, kategori) dan
- * pengurutan (deadline, tanggal dibuat). Klik baris mana pun untuk membuka form edit.
+ * task-list.js
+ * Panel "ALL TASKS" di dashboard: daftar semua tugas dengan pencarian, filter (status, kategori)
+ * dan pengurutan (deadline, tanggal dibuat). Klik baris mana pun untuk membuka form edit.
  *
  * Filter disimpan di `ui.taskFilters` (app-state), diterapkan oleh task-service.filterAndSortTasks.
  */
 import { html } from '../utils/dom-utils.js';
 import { formatShortDate } from '../utils/date-utils.js';
-import { STATUSES, CATEGORIES, TASK_SORTS } from '../data/constants.js';
+import { STATUSES, CATEGORIES, TASK_SORTS, getCategory } from '../data/constants.js';
 import { filterAndSortTasks, isOverdue } from '../services/task-service.js';
-import { categoryBadge } from '../components/task-card.js';
-import { emptyState } from '../components/empty-state.js';
-import { icon } from '../components/icons.js';
+import { emptyState } from './empty-state.js';
+import { icon } from './icons.js';
+
+function categoryBadge(categoryId) {
+  const category = getCategory(categoryId);
+  return html`<span class="px-badge tone-${category.color}">${category.id}</span>`;
+}
 
 const DIRECTION_LABELS = {
   due: { asc: 'Soonest first', desc: 'Latest first' },
@@ -69,13 +73,13 @@ function taskRow(task, todayKey) {
   `;
 }
 
-export function renderTasksPage({ state, ui, ctx }) {
+export function taskList({ state, ui, ctx }) {
   const filters = ui.taskFilters;
   const hasActiveFilters = Boolean(filters.query.trim()) || filters.status !== 'all' || filters.category !== 'all';
   const tasks = filterAndSortTasks(state.tasks, filters);
 
   const empty = state.tasks.length === 0
-    ? emptyState({ title: 'NO TASKS YET', message: 'Add your first quest to start earning XP.', icon: 'tasks', actionLabel: 'Add Task', actionAttrs: 'data-action="add-task"' })
+    ? emptyState({ title: 'NO TASKS YET', message: 'Add your first task to get started.', icon: 'tasks', actionLabel: 'Add Task', actionAttrs: 'data-action="add-task"' })
     : emptyState({ title: 'NO MATCHES', message: 'No task matches the current search or filters.', icon: 'search', actionLabel: 'Clear filters', actionAttrs: 'data-action="clear-filters"' });
 
   return html`

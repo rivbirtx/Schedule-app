@@ -51,14 +51,6 @@ export function render(container, safeHtml) {
   container.innerHTML = safeHtml instanceof SafeHtml ? safeHtml.value : escapeHtml(safeHtml);
 }
 
-/** URL aset di folder public/, mengikuti `base` Vite (./ saat build). */
-export function assetUrl(path) {
-  const base = import.meta.env?.BASE_URL ?? './';
-  return `${base}${path}`.replace(/\/{2,}/g, (match, offset, whole) =>
-    whole.slice(0, offset).endsWith(':') ? match : '/',
-  );
-}
-
 /**
  * Event delegation: SATU listener di elemen induk untuk semua elemen yang cocok
  * dengan `selector`, termasuk elemen yang dibuat setelah render ulang.
@@ -131,17 +123,4 @@ export function getFocusableElements(container) {
   return [...container.querySelectorAll(FOCUSABLE_SELECTOR)].filter(
     (element) => element.offsetParent !== null || element === document.activeElement,
   );
-}
-
-/** Simpan teks sebagai berkas unduhan di peramban. */
-export function downloadTextFile(filename, text, mimeType = 'application/json') {
-  const blob = new Blob([text], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

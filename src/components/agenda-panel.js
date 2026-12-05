@@ -4,7 +4,7 @@
  * Data diambil dari event-service.getAgendaForDate, fungsi yang SAMA dipakai kalender,
  * sehingga agenda dan kalender selalu konsisten.
  */
-import { html, assetUrl } from '../utils/dom-utils.js';
+import { html } from '../utils/dom-utils.js';
 import { formatLongDate } from '../utils/date-utils.js';
 import { getAgendaForDate, isEventHappeningNow } from '../services/event-service.js';
 import { getStatus } from '../data/constants.js';
@@ -39,9 +39,9 @@ function deadlineRow(task) {
 }
 
 /**
- * @param {{state: Object, ui: Object, ctx: Object, progress: Object}} props
+ * @param {{state: Object, ui: Object, ctx: Object}} props
  */
-export function agendaPanel({ state, ui, ctx, progress }) {
+export function agendaPanel({ state, ui, ctx }) {
   const date = ui.agendaDate;
   const isToday = date === ctx.todayKey;
   const agenda = getAgendaForDate(state, date);

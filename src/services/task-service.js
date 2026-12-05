@@ -1,54 +1,24 @@
-//  * task-service.js
-//  * SATU-SATUNYA tempat aturan bisnis tugas (CRUD, perpindahan status, subtask, filter, statistik).
-//  *
-//  * Pola: setiap fungsi "mutasi" menerima `state` lalu mengembalikan state BARU (state lama tidak
-//  * diubah). Hasilnya selalu berbentuk:
-//  *   { ok: true,  state, task?, notices }      -> berhasil
-//  *   { ok: false, state, errors?, error? }     -> gagal, state tidak berubah
-//  * `notices` berisi pemberitahuan (XP, level up, achievement) yang nanti ditampilkan sebagai toast
-//  * oleh UI. Service sendiri tidak tahu apa-apa tentang DOM.
-//  *
-//  * Kanban, Tasks, Stats, agenda, dan kalender SEMUA membaca `state.tasks` yang sama.
-//  * Urutan array `state.tasks` menentukan urutan kartu di dalam kolom Kanban.
-//  */
+/**
+ * task-service.js
+ * SATU-SATUNYA tempat aturan bisnis tugas (CRUD, centang selesai, filter, statistik).
+ *
+ * Pola: setiap fungsi "mutasi" menerima `state` lalu mengembalikan state BARU (state lama tidak
+ * diubah). Hasilnya selalu berbentuk:
+ *   { ok: true,  state, task? }               -> berhasil
+ *   { ok: false, state, errors?, error? }     -> gagal, state tidak berubah
+ * Service sendiri tidak tahu apa-apa tentang DOM.
+ *
+ * Daftar tugas, grafik, agenda, dan kalender SEMUA membaca `state.tasks` yang sama.
+ */
 
 import { TASK_SORTS, STATUSES } from '../data/constants.js';
 import { validateTaskInput } from '../utils/validation.js';
 import { generateId } from '../utils/id-generator.js';
 import { compareDateKeys, addDays, isoToDateKey } from '../utils/date-utils.js';
-import { awardTaskCompletion, unlockAchievements, buildRewardNotices } from './gamification-service.js';
 
 const findTask = (state, taskId) => state.tasks.find((task) => task.id === taskId);
 
-/**
- * Ubah status satu tugas dan atur `completedAt`.
- * Menjadi 'done' -> completedAt = sekarang. Keluar dari 'done' -> completedAt = null.
- */
-function withStatus(task, status, ctx) {
-  if (task.status === status) return task;
-  return { ...task, status, completedAt: status === 'done' ? ctx.nowIso : null };
-}
-
-/**
- * Langkah penutup setiap perubahan: bila tugas BARU selesai -> beri XP (sekali saja),
- * lalu cek achievement. Mengembalikan state akhir + notices.
- */
-function settleRewards(state, task, becameDone, ctx) {
-  let nextState = state;
-  let reward = { xp: 0, leveledUp: false, level: 1 };
-  if (becameDone) {
-    const award = awardTaskCompletion(nextState, task, ctx);
-    nextState = award.state;
-    reward = award;
-  }
-  const achievements = unlockAchievements(nextState, ctx);
-  return {
-    state: achievements.state,
-    notices: buildRewardNotices({ ...reward, unlocked: achievements.unlocked }),
-  };
-}
-
-/** Buat tugas baru. Tugas yang langsung dibuat 'done' tetap mendapat XP sekali. */
+/** Buat tugas baru. */
 export function createTask(state, input, ctx) {
   const check = validateTaskInput(input);
   if (!check.ok) return { ok: false, state, errors: check.errors };
@@ -59,8 +29,7 @@ export function createTask(state, input, ctx) {
     createdAt: ctx.nowIso,
     completedAt: check.value.status === 'done' ? ctx.nowIso : null,
   };
-  const settled = settleRewards({ ...state, tasks: [...state.tasks, task] }, task, task.status === 'done', ctx);
-  return { ok: true, task, ...settled };
+  return { ok: true, task, state: { ...state, tasks: [...state.tasks, task] } };
 }
 
 /** Edit seluruh field tugas dari formulir. */
@@ -71,7 +40,6 @@ export function updateTask(state, taskId, input, ctx) {
   if (!check.ok) return { ok: false, state, errors: check.errors };
 
   const { status } = check.value;
-  const becameDone = existing.status !== 'done' && status === 'done';
   const task = {
     ...existing,
     ...check.value,
@@ -79,74 +47,30 @@ export function updateTask(state, taskId, input, ctx) {
     completedAt: status === 'done' ? (existing.status === 'done' ? existing.completedAt : ctx.nowIso) : null,
   };
   const tasks = state.tasks.map((item) => (item.id === taskId ? task : item));
-  const settled = settleRewards({ ...state, tasks }, task, becameDone, ctx);
-  return { ok: true, task, ...settled };
+  return { ok: true, task, state: { ...state, tasks } };
 }
 
 export function deleteTask(state, taskId) {
   if (!findTask(state, taskId)) return { ok: false, state, error: 'Task not found.' };
-  // Catatan XP di gamification.awardedTasks sengaja DIBIARKAN: menghapus tugas tidak mengurangi XP.
-  return { ok: true, state: { ...state, tasks: state.tasks.filter((task) => task.id !== taskId) }, notices: [] };
+  return { ok: true, state: { ...state, tasks: state.tasks.filter((task) => task.id !== taskId) } };
 }
 
-/**
- * Pindahkan tugas ke status lain (dipakai drag-and-drop, menu kartu, dropdown status, checkbox).
- * @param {string|null} beforeId bila diisi, tugas diletakkan tepat sebelum tugas ini
- *                               (pengurutan ulang saat drag). Bila null, diletakkan di akhir kolom.
- */
-export function moveTask(state, taskId, status, ctx, beforeId = null) {
-  const existing = findTask(state, taskId);
-  if (!existing) return { ok: false, state, error: 'Task not found.' };
-  if (!STATUSES.some((item) => item.id === status)) return { ok: false, state, error: 'Unknown status.' };
-
-  const moved = withStatus(existing, status, ctx);
-  const becameDone = existing.status !== 'done' && status === 'done';
-  const others = state.tasks.filter((task) => task.id !== taskId);
-
-  let insertAt;
-  const beforeIndex = beforeId && beforeId !== taskId ? others.findIndex((task) => task.id === beforeId) : -1;
-  if (beforeIndex >= 0) {
-    insertAt = beforeIndex;
-  } else if (existing.status === status && !beforeId) {
-    insertAt = state.tasks.findIndex((task) => task.id === taskId); // tidak berpindah: tetap di tempat
-  } else {
-    // akhir kolom tujuan = tepat setelah tugas terakhir bersatus sama
-    const lastIndex = others.map((task) => task.status).lastIndexOf(status);
-    insertAt = lastIndex >= 0 ? lastIndex + 1 : others.length;
-  }
-  const tasks = [...others.slice(0, insertAt), moved, ...others.slice(insertAt)];
-  const settled = settleRewards({ ...state, tasks }, moved, becameDone, ctx);
-  return { ok: true, task: moved, ...settled };
-}
-
-/** Centang/uncentang tugas: selesai <-> to do. */
+/** Centang/uncentang tugas: selesai <-> to do. `completedAt` ikut diatur. */
 export function toggleTaskDone(state, taskId, ctx) {
   const existing = findTask(state, taskId);
   if (!existing) return { ok: false, state, error: 'Task not found.' };
-  return moveTask(state, taskId, existing.status === 'done' ? 'todo' : 'done', ctx);
-}
-
-export function toggleSubtask(state, taskId, subtaskId) {
-  const existing = findTask(state, taskId);
-  if (!existing) return { ok: false, state, error: 'Task not found.' };
-  const subtasks = existing.subtasks.map((sub) => (sub.id === subtaskId ? { ...sub, done: !sub.done } : sub));
-  const tasks = state.tasks.map((task) => (task.id === taskId ? { ...task, subtasks } : task));
-  return { ok: true, state: { ...state, tasks }, notices: [] };
+  const done = existing.status !== 'done';
+  const task = { ...existing, status: done ? 'done' : 'todo', completedAt: done ? ctx.nowIso : null };
+  const tasks = state.tasks.map((item) => (item.id === taskId ? task : item));
+  return { ok: true, task, state: { ...state, tasks } };
 }
 
 // ---------------------------------------------------------------------------
 // Query / selector: membaca state, tidak mengubahnya
 // ---------------------------------------------------------------------------
 
-/** { todo: [...], in_progress: [...], review: [...], done: [...] } dengan urutan array state. */
-export function groupTasksByStatus(tasks) {
-  const groups = Object.fromEntries(STATUSES.map((status) => [status.id, []]));
-  tasks.forEach((task) => groups[task.status]?.push(task));
-  return groups;
-}
-
 /**
- * Filter + urutkan untuk halaman Tasks.
+ * Filter + urutkan untuk daftar All Tasks.
  * @param {Object[]} tasks
  * @param {{query?:string, status?:string, category?:string, sort?:string, direction?:'asc'|'desc'}} options
  */
@@ -181,7 +105,7 @@ export function filterAndSortTasks(tasks, options = {}) {
 }
 
 /**
- * Statistik dasar yang dipakai dashboard dan halaman Stats.
+ * Statistik dasar untuk grafik di dashboard.
  * pending = to do + review (belum dikerjakan / menunggu tinjauan).
  */
 export function computeTaskStats(tasks) {
@@ -203,11 +127,6 @@ export function computeTaskStats(tasks) {
 /** Tugas belum selesai yang melewati deadline. */
 export function isOverdue(task, todayKey) {
   return task.status !== 'done' && Boolean(task.dueDate) && compareDateKeys(task.dueDate, todayKey) < 0;
-}
-
-/** Progres subtask, mis. { done: 1, total: 3 }. */
-export function getSubtaskProgress(task) {
-  return { done: task.subtasks.filter((sub) => sub.done).length, total: task.subtasks.length };
 }
 
 /**
