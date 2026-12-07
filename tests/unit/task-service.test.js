@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createEmptyState } from '../../src/data/empty-state.js';
 import {
   createTask, updateTask, deleteTask, toggleTaskDone,
-  filterAndSortTasks, computeTaskStats, isOverdue, getCompletionCounts, getActivityLevel,
+  filterAndSortTasks, computeTaskStats, isOverdue,
 } from '../../src/services/task-service.js';
 import { makeCtx, validTaskInput } from './helpers.js';
 
@@ -126,24 +126,4 @@ test('getActivitySeries menghitung tugas dibuat & selesai per hari', async () =>
   assert.equal(series[6].created, 2);
   assert.equal(series[6].completed, 1);
   assert.equal(series[0].created + series[0].completed, 0);
-});
-
-test('getCompletionCounts memakai completedAt asli, hanya tugas done, tanpa duplikat', () => {
-  const { state, ids } = stateWith({ title: 'A' }, { title: 'B' }, { title: 'C' });
-  const later = makeCtx('2026-10-20', '23:30');
-  let next = toggleTaskDone(state, ids[0], later).state;       // selesai 20 Okt
-  next = toggleTaskDone(next, ids[1], ctx).state;              // selesai 22 Okt
-  next = toggleTaskDone(next, ids[2], ctx).state;              // selesai 22 Okt
-  assert.deepEqual(getCompletionCounts(next.tasks), { '2026-10-20': 1, '2026-10-22': 2 });
-  // tugas dibuka kembali -> keluar dari hitungan
-  next = toggleTaskDone(next, ids[2], ctx).state;
-  assert.deepEqual(getCompletionCounts(next.tasks), { '2026-10-20': 1, '2026-10-22': 1 });
-  // id ganda tidak dihitung dua kali; done tanpa completedAt diabaikan
-  const dup = [...next.tasks, next.tasks[0], { ...next.tasks[1], id: 'x', completedAt: null }];
-  assert.deepEqual(getCompletionCounts(dup), { '2026-10-20': 1, '2026-10-22': 1 });
-  assert.deepEqual(getCompletionCounts([]), {});
-});
-
-test('getActivityLevel: 0 / 1 / 2 / 3-4 / 5+', () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 9].map(getActivityLevel), [0, 1, 2, 3, 3, 4, 4]);
 });

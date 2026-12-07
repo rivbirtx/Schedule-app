@@ -1,14 +1,15 @@
 import { html } from '../utils/dom-utils.js';
-import { computeTaskStats, getCompletionCounts } from '../services/task-service.js';
+import { CHART_RANGE } from '../data/constants.js';
+import { computeTaskStats, getActivitySeries } from '../services/task-service.js';
 import { calendarView } from '../components/calendar-view.js';
 import { agendaPanel } from '../components/agenda-panel.js';
 import { notesShelf } from '../components/notes-shelf.js';
 import { taskList } from '../components/task-list.js';
-import { statusHeatmap, weeklyActivityHeatmap } from '../components/charts.js';
+import { statusDonut, progressChart } from '../components/charts.js';
  
 export function renderDashboard({ state, ui, ctx }) {
   const stats = computeTaskStats(state.tasks);
-  const completions = getCompletionCounts(state.tasks);
+  const series = getActivitySeries(state.tasks, ctx.todayKey, CHART_RANGE.days);
  
   return html`
     <div class="dash">
@@ -19,12 +20,12 @@ export function renderDashboard({ state, ui, ctx }) {
         ${calendarView({ state, ui, ctx })}
         <div class="dash__side">
           ${agendaPanel({ state, ui, ctx })}
-          ${notesShelf()}
+          ${notesShelf({ notes: state.notes })}
         </div>
       </div>
       <div class="dash__charts">
-        ${statusHeatmap(stats)}
-        ${weeklyActivityHeatmap({ completions, ui, ctx })}
+        ${statusDonut(stats)}
+        ${progressChart(series, CHART_RANGE)}
       </div>
     </div>
   `;

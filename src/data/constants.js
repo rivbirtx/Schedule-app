@@ -52,20 +52,21 @@ export const TASK_SORTS = [
 // Grafik Progress di dashboard selalu menampilkan 7 hari terakhir.
 export const CHART_RANGE = { label: 'Last 7 Days', days: 7 };
 
-// Heatmap Weekly Activity: jumlah tugas selesai per hari -> level warna 0..4.
-// Level n dipakai bila jumlah >= ACTIVITY_LEVEL_STEPS[n-1] (0 = tidak ada aktivitas).
-export const ACTIVITY_LEVEL_STEPS = [1, 2, 3, 5];
-export const ACTIVITY_LEVEL_NAMES = ['No activity', 'Low', 'Medium', 'High', 'Very high'];
-// Heatmap Task Status: jumlah kotak pixel per baris.
-export const STATUS_BLOCKS = 20;
-
 // ---- Batas input -----------------------------------------------------------
 export const LIMITS = Object.freeze({
   TITLE_MAX: 80,
   DESCRIPTION_MAX: 500,
   SUBTASK_MAX: 80,
   SUBTASKS_PER_TASK: 20,
+  NOTE_TITLE_MAX: 40,
+  NOTE_BODY_MAX: 1000,
 });
+
+// ---- Rak catatan -----------------------------------------------------------
+export const NOTE_COLORS = ['yellow', 'pink', 'cyan', 'green', 'purple', 'blue'];
+export const SHELF_ROWS = 3;
+export const SHELF_SLOTS_PER_ROW = 6;
+export const NOTES_MAX = SHELF_ROWS * SHELF_SLOTS_PER_ROW; // kapasitas rak
 
 // ---- Helper pencarian metadata --------------------------------------------
 export const getStatus = (id) => STATUSES.find((status) => status.id === id) ?? STATUSES[0];

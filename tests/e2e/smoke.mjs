@@ -328,6 +328,25 @@ await scenario('responsif tablet: sidebar ringkas (ikon saja), tanpa scroll hori
   }
 }, { viewport: { width: 820, height: 1000 } });
 
+await scenario('notes: klik rak -> masuk ke dalam, tulis catatan, keluar -> buku muncul di rak dan tersimpan', async (page) => {
+  await open(page);
+  await page.locator('.shelf .book--add').click();
+  await page.waitForSelector('.room.is-open');
+  await page.fill('#room-note-title', 'Belanja');
+  await page.fill('#room-note-body', 'Susu\nRoti');
+  await page.locator('[data-room-exit]').click();
+  await page.waitForSelector('.room', { state: 'detached' });
+  assert.equal(await page.locator('.shelf .book:not(.book--add)').count(), 1);
+  const saved = await storedState(page);
+  assert.equal(saved.notes[0].title, 'Belanja');
+  await page.reload();
+  await page.locator('.shelf .book:not(.book--add)').first().click();
+  await page.waitForSelector('.room.is-open');
+  await page.waitForFunction(() => document.querySelector('#room-note-body')?.value.includes('Roti'));
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.room', { state: 'detached' });
+});
+
 await browser.close();
 
 const failed = results.filter((result) => !result.ok);

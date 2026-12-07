@@ -23,6 +23,7 @@ import { createTimeContext } from '../utils/date-utils.js';
 import { loadState, saveState } from '../services/storage-service.js';
 import * as taskService from '../services/task-service.js';
 import * as eventService from '../services/event-service.js';
+import * as noteService from '../services/note-service.js';
 
 // ---------------------------------------------------------------------------
 // State internal
@@ -40,7 +41,6 @@ function createInitialUi(todayKey) {
   return {
     agendaDate: todayKey, // tanggal di panel Today Schedule
     calendar: { view: 'month', date: todayKey, selected: todayKey },
-    activity: { month: todayKey, selected: null }, // heatmap Weekly Activity: bulan tampil & tanggal terpilih
     taskFilters: { query: '', status: 'all', category: 'all', sort: 'due', direction: 'asc' },
   };
 }
@@ -152,6 +152,14 @@ export const editEvent = (eventId, input) => commit(eventService.updateEvent(sta
 export const removeEvent = (eventId) => commit(eventService.deleteEvent(state, eventId));
 
 // ---------------------------------------------------------------------------
+// Action: catatan (rak Notes)
+// ---------------------------------------------------------------------------
+
+export const addNote = (input) => commit(noteService.createNote(state, input, createTimeContext()));
+export const editNote = (noteId, input) => commit(noteService.updateNote(state, noteId, input, createTimeContext()));
+export const removeNote = (noteId) => commit(noteService.deleteNote(state, noteId));
+
+// ---------------------------------------------------------------------------
 // Action: UI (tidak disimpan)
 // ---------------------------------------------------------------------------
 
@@ -163,12 +171,6 @@ export function setAgendaDate(dateKey) {
 /** `patch` boleh berisi view, date, selected. */
 export function setCalendar(patch) {
   ui = { ...ui, calendar: { ...ui.calendar, ...patch } };
-  notify();
-}
-
-/** `patch` boleh berisi month (tanggal mana pun di bulan tampil) dan selected (date key | null). */
-export function setActivity(patch) {
-  ui = { ...ui, activity: { ...ui.activity, ...patch } };
   notify();
 }
 

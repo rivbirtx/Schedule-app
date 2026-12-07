@@ -28,7 +28,7 @@
 
 import {
   STATUS_IDS, CATEGORY_IDS, EVENT_COLORS, DEFAULT_CATEGORY,
-  LIMITS, SCHEMA_VERSION,
+  NOTE_COLORS, NOTES_MAX, LIMITS, SCHEMA_VERSION,
 } from '../data/constants.js';
 import { isValidDateKey, isValidTime, timeToMinutes } from './date-utils.js';
 import { generateId } from './id-generator.js';
@@ -111,6 +111,27 @@ export function validateEventInput(input) {
   };
 }
 
+/**
+ * Validasi catatan rak. Judul boleh kosong: diambil dari baris pertama isi, atau "Untitled".
+ * Catatan yang judul DAN isinya kosong dianggap tidak valid (tidak perlu disimpan).
+ */
+export function validateNoteInput(input) {
+  const errors = {};
+  const body = String(input.body ?? '').replace(/\r\n/g, '\n').trim().slice(0, LIMITS.NOTE_BODY_MAX);
+  const typedTitle = cleanText(input.title, LIMITS.NOTE_TITLE_MAX);
+  if (!typedTitle && !body) errors.body = 'Write something first.';
+  const title = typedTitle || cleanText(body.split('\n')[0], LIMITS.NOTE_TITLE_MAX) || 'Untitled';
+  return {
+    ok: Object.keys(errors).length === 0,
+    errors,
+    value: {
+      title,
+      body,
+      color: NOTE_COLORS.includes(input.color) ? input.color : NOTE_COLORS[0],
+    },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Sanitasi data dari LocalStorage
 // ---------------------------------------------------------------------------
@@ -153,6 +174,19 @@ function uniqueById(list) {
   return list.filter((item) => (seen.has(item.id) ? false : (seen.add(item.id), true)));
 }
 
+function sanitizeNote(raw) {
+  if (!isPlainObject(raw) || typeof raw.id !== 'string' || !raw.id) return null;
+  const check = validateNoteInput(raw);
+  if (!check.ok) return null;
+  const createdAt = typeof raw.createdAt === 'string' ? raw.createdAt : new Date(0).toISOString();
+  return {
+    id: raw.id,
+    ...check.value,
+    createdAt,
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : createdAt,
+  };
+}
+
 /**
  * Ubah objek JSON apa pun menjadi AppState yang valid.
  * @returns {{state: AppState|null, problems: string[]}} state null jika bentuk dasarnya tidak dikenali
@@ -169,8 +203,11 @@ export function sanitizeState(raw) {
 
   const tasks = uniqueById(raw.tasks.map(sanitizeTask).filter(Boolean));
   const events = uniqueById(raw.events.map(sanitizeEvent).filter(Boolean));
+  // `notes` opsional: data lama (sebelum fitur rak) tidak punya field ini dan tetap valid.
+  const rawNotes = Array.isArray(raw.notes) ? raw.notes : [];
+  const notes = uniqueById(rawNotes.map(sanitizeNote).filter(Boolean)).slice(0, NOTES_MAX);
   if (tasks.length !== raw.tasks.length) problems.push(`${raw.tasks.length - tasks.length} invalid task(s) dropped`);
   if (events.length !== raw.events.length) problems.push(`${raw.events.length - events.length} invalid event(s) dropped`);
 
-  return { state: { schemaVersion: SCHEMA_VERSION, tasks, events }, problems };
+  return { state: { schemaVersion: SCHEMA_VERSION, tasks, events, notes }, problems };
 }

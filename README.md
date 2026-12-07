@@ -34,6 +34,8 @@ npm run test:e2e                    # BASE_URL=http://localhost:4173/ (bawaan)
 - **Kalender**: tambah/edit/hapus event; deadline tugas ditampilkan berbeda dari event; navigasi keyboard.
 - **Penyimpanan**: LocalStorage (`pixelschedule.v1`) dengan versi schema, validasi saat dimuat, dan cadangan otomatis
   jika JSON rusak. Data demo hanya dimuat saat belum ada data.
+- **Notes (rak)**: catatan tampil sebagai buku di rak. Klik rak/buku -> efek masuk ke dalam rak, tulis catatan
+  (simpan otomatis, 6 warna, hapus dengan konfirmasi, maks. 18). Saat keluar, buku ada di rak dan tersimpan di LocalStorage.
 - **Responsif** dan ramah keyboard; `prefers-reduced-motion` dihormati.
 
 ## Struktur
