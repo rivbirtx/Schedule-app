@@ -11,7 +11,7 @@
  * Daftar tugas, grafik, agenda, dan kalender SEMUA membaca `state.tasks` yang sama.
  */
 
-import { TASK_SORTS, STATUSES } from '../data/constants.js';
+import { TASK_SORTS, STATUSES, ACTIVITY_LEVEL_STEPS } from '../data/constants.js';
 import { validateTaskInput } from '../utils/validation.js';
 import { generateId } from '../utils/id-generator.js';
 import { compareDateKeys, addDays, isoToDateKey } from '../utils/date-utils.js';
@@ -150,4 +150,28 @@ export function getActivitySeries(tasks, todayKey, days) {
     }
   });
   return series;
+}
+
+/**
+ * Data heatmap "Weekly Activity": jumlah tugas yang diselesaikan per tanggal (lokal) berdasarkan
+ * `completedAt` yang sebenarnya. Hanya tugas berstatus done dengan completedAt valid yang dihitung,
+ * dan tiap id tugas dihitung sekali. Tugas yang dibuka kembali (completedAt = null) otomatis keluar.
+ * @returns {Record<string, number>} { 'YYYY-MM-DD': jumlah }
+ */
+export function getCompletionCounts(tasks) {
+  const counts = {};
+  const seen = new Set();
+  tasks.forEach((task) => {
+    if (task.status !== 'done' || !task.completedAt || seen.has(task.id)) return;
+    const dateKey = isoToDateKey(task.completedAt);
+    if (!dateKey) return;
+    seen.add(task.id);
+    counts[dateKey] = (counts[dateKey] ?? 0) + 1;
+  });
+  return counts;
+}
+
+/** Jumlah tugas selesai -> level warna 0..4 untuk heatmap. */
+export function getActivityLevel(count) {
+  return ACTIVITY_LEVEL_STEPS.reduce((level, step) => (count >= step ? level + 1 : level), 0);
 }

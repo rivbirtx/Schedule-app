@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   toDateKey, parseDateKey, isValidDateKey, addDays, addMonths, startOfWeek, getWeekDays,
-  getMonthGrid, diffInDays, isoToDateKey, isValidTime, timeToMinutes, formatLongDate, formatMonthYear,
+  getMonthGrid, getMonthWeeks, diffInDays, isoToDateKey, isValidTime, timeToMinutes, formatLongDate, formatMonthYear,
 } from '../../src/utils/date-utils.js';
 
 test('toDateKey/parseDateKey round-trip tanpa pergeseran zona waktu', () => {
@@ -71,4 +71,25 @@ test('validasi & konversi jam', () => {
 test('format tampilan', () => {
   assert.equal(formatLongDate('2026-10-22'), 'Thu, Oct 22, 2026');
   assert.equal(formatMonthYear('2026-10-22'), 'October 2026');
+});
+
+test('getMonthWeeks: minggu mulai Senin, jumlah baris sesuai kalender nyata', () => {
+  // Okt 2026: 1 Okt = Kamis, 31 hari -> 5 baris
+  const oct = getMonthWeeks('2026-10-15');
+  assert.equal(oct.length, 5);
+  assert.equal(oct[0][3].dateKey, '2026-10-01');
+  assert.equal(oct[0][3].inMonth, true);
+  assert.equal(oct[0][2].inMonth, false);
+  // Feb 2027: 1 Feb = Senin, 28 hari -> tepat 4 baris
+  const feb = getMonthWeeks('2027-02-10');
+  assert.equal(feb.length, 4);
+  assert.equal(feb[0][0].dateKey, '2027-02-01');
+  assert.equal(feb.flat().filter((c) => c.inMonth).length, 28);
+  // Agu 2026: 1 Agu = Sabtu, 31 hari -> 6 baris, 1 Agu di kolom Sabtu
+  const aug = getMonthWeeks('2026-08-01');
+  assert.equal(aug.length, 6);
+  assert.equal(aug[0][5].dateKey, '2026-08-01');
+  // Maret 2026: 1 Mar = Minggu -> kolom ke-7
+  assert.equal(getMonthWeeks('2026-03-20')[0][6].dateKey, '2026-03-01');
+  for (const week of [...oct, ...feb, ...aug]) assert.equal(week.length, 7);
 });

@@ -40,6 +40,7 @@ function createInitialUi(todayKey) {
   return {
     agendaDate: todayKey, // tanggal di panel Today Schedule
     calendar: { view: 'month', date: todayKey, selected: todayKey },
+    activity: { month: todayKey, selected: null }, // heatmap Weekly Activity: bulan tampil & tanggal terpilih
     taskFilters: { query: '', status: 'all', category: 'all', sort: 'due', direction: 'asc' },
   };
 }
@@ -162,6 +163,12 @@ export function setAgendaDate(dateKey) {
 /** `patch` boleh berisi view, date, selected. */
 export function setCalendar(patch) {
   ui = { ...ui, calendar: { ...ui.calendar, ...patch } };
+  notify();
+}
+
+/** `patch` boleh berisi month (tanggal mana pun di bulan tampil) dan selected (date key | null). */
+export function setActivity(patch) {
+  ui = { ...ui, activity: { ...ui.activity, ...patch } };
   notify();
 }
 

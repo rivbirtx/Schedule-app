@@ -105,6 +105,27 @@ export function getMonthGrid(key) {
   });
 }
 
+/**
+ * Kalender bulan untuk heatmap: minggu dimulai SENIN, jumlah baris = minggu yang benar-benar
+ * dibutuhkan bulan itu (4-6). Sel di luar bulan ditandai `inMonth: false`.
+ * @returns {{dateKey: string, inMonth: boolean}[][]} daftar minggu, tiap minggu 7 sel (Sen..Min)
+ */
+export function getMonthWeeks(key) {
+  const first = parseDateKey(key);
+  first.setDate(1);
+  const firstKey = toDateKey(first);
+  const lead = (first.getDay() + 6) % 7; // Senin = 0 ... Minggu = 6
+  const rows = Math.ceil((lead + daysInMonth(first.getFullYear(), first.getMonth())) / 7);
+  const gridStart = addDays(firstKey, -lead);
+  const prefix = firstKey.slice(0, 7);
+  return Array.from({ length: rows }, (_, row) =>
+    Array.from({ length: 7 }, (_, col) => {
+      const dateKey = addDays(gridStart, row * 7 + col);
+      return { dateKey, inMonth: dateKey.startsWith(prefix) };
+    }),
+  );
+}
+
 /** Format 'YYYY-MM-DD' aman dibandingkan secara leksikografis. */
 export function compareDateKeys(a, b) {
   if (a === b) return 0;

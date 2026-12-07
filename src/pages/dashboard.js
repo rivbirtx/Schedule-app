@@ -1,15 +1,14 @@
 import { html } from '../utils/dom-utils.js';
-import { CHART_RANGE } from '../data/constants.js';
-import { computeTaskStats, getActivitySeries } from '../services/task-service.js';
+import { computeTaskStats, getCompletionCounts } from '../services/task-service.js';
 import { calendarView } from '../components/calendar-view.js';
 import { agendaPanel } from '../components/agenda-panel.js';
 import { notesShelf } from '../components/notes-shelf.js';
 import { taskList } from '../components/task-list.js';
-import { statusDonut, progressChart } from '../components/charts.js';
+import { statusHeatmap, weeklyActivityHeatmap } from '../components/charts.js';
  
 export function renderDashboard({ state, ui, ctx }) {
   const stats = computeTaskStats(state.tasks);
-  const series = getActivitySeries(state.tasks, ctx.todayKey, CHART_RANGE.days);
+  const completions = getCompletionCounts(state.tasks);
  
   return html`
     <div class="dash">
@@ -24,8 +23,8 @@ export function renderDashboard({ state, ui, ctx }) {
         </div>
       </div>
       <div class="dash__charts">
-        ${statusDonut(stats)}
-        ${progressChart(series, CHART_RANGE)}
+        ${statusHeatmap(stats)}
+        ${weeklyActivityHeatmap({ completions, ui, ctx })}
       </div>
     </div>
   `;

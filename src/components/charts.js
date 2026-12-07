@@ -1,70 +1,112 @@
 /**
  * charts.js
- * Dua grafik di bagian bawah dashboard (dihitung dari data aplikasi):
- *   - statusDonut   : distribusi status tugas (task-service.computeTaskStats().byStatus)
- *   - progressChart : tugas dibuat vs selesai per hari (task-service.getActivitySeries)
- * Dibuat dengan HTML/CSS + SVG sederhana (tanpa library chart).
+ * Dua panel statistik di bagian bawah dashboard (dihitung dari data aplikasi, tanpa library chart):
+ *   - statusHeatmap          : Task Status Heatmap  (task-service.computeTaskStats().byStatus)
+ *   - weeklyActivityHeatmap  : Weekly Activity Heatmap (task-service.getCompletionCounts -> completedAt)
+ * Interaksi (pindah bulan, pilih tanggal) ada di features/activity/activity-actions.js.
  */
 import { html } from '../utils/dom-utils.js';
-import { STATUSES } from '../data/constants.js';
-import { getWeekdayShort, formatShortDate } from '../utils/date-utils.js';
+import { STATUSES, STATUS_BLOCKS, ACTIVITY_LEVEL_NAMES } from '../data/constants.js';
+import { getActivityLevel } from '../services/task-service.js';
+import { icon } from './icons.js';
+import { getMonthWeeks, formatMonthYear, formatLongDate, getDayNumber, parseDateKey, MONTH_NAMES } from '../utils/date-utils.js';
 
-/** Donut SVG: lingkaran r=15.915 berkeliling tepat 100, sehingga panjang busur = persen. */
-export function statusDonut(stats) {
-  let offset = 25; // mulai dari jam 12
-  const segments = STATUSES.map((status) => {
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/**
+ * Jumlah kotak aktif. Selama total tugas <= STATUS_BLOCKS, 1 kotak = 1 tugas (akurat).
+ * Bila lebih banyak, kotak diskalakan proporsional (minimal 1 jika kategori tidak kosong).
+ */
+export function activeBlocks(count, total, blocks = STATUS_BLOCKS) {
+  if (!count || !total) return 0;
+  if (total <= blocks) return count;
+  return Math.max(1, Math.round((count / total) * blocks));
+}
+
+export function statusHeatmap(stats) {
+  const rows = STATUSES.map((status) => {
     const count = stats.byStatus[status.id];
-    const pct = stats.total ? (count / stats.total) * 100 : 0;
-    const segment = { status, count, pct, dashoffset: offset };
-    offset -= pct;
-    return segment;
+    const pct = stats.total ? Math.round((count / stats.total) * 100) : 0;
+    return { status, count, pct, active: activeBlocks(count, stats.total) };
   });
+  const scaled = stats.total > STATUS_BLOCKS;
   return html`
-    <section class="px-panel stats-card" aria-labelledby="donut-title">
-      <h3 class="px-panel__title font-pixel" id="donut-title">Task Status Distribution</h3>
-      <div class="donut-wrap">
-        <div class="donut" role="img" aria-label="${stats.total} tasks: ${segments.map((s) => `${s.count} ${s.status.label}`).join(', ')}">
-          <svg viewBox="0 0 42 42" class="donut__svg" shape-rendering="crispEdges" aria-hidden="true">
-            <circle class="donut__track" cx="21" cy="21" r="15.915" fill="none" stroke-width="6" />
-            ${segments.filter((s) => s.pct > 0).map(
-              (s) => html`<circle class="donut__seg tone-${s.status.color}" cx="21" cy="21" r="15.915" fill="none" stroke-width="6" stroke-dasharray="${s.pct} ${100 - s.pct}" stroke-dashoffset="${s.dashoffset}" />`,
-            )}
-          </svg>
-          <div class="donut__center"><span class="font-pixel donut__total">${stats.total}</span><span class="donut__sub">Tasks</span></div>
-        </div>
-        <ul class="legend">
-          ${segments.map(
-            (s) => html`<li><span class="legend__swatch tone-${s.status.color}"></span><span class="legend__name">${s.status.label}</span><span class="legend__value">${s.count} <span class="legend__pct">(${Math.round(s.pct)}%)</span></span></li>`,
-          )}
-        </ul>
-      </div>
+    <section class="px-panel stats-card" aria-labelledby="status-heat-title">
+      <h3 class="px-panel__title font-pixel" id="status-heat-title">Task Status Heatmap</h3>
+      <ul class="sheat">
+        ${rows.map(
+          (row) => html`
+            <li class="sheat__row tone-${row.status.color}" tabindex="0" data-focus-id="sheat-${row.status.id}"
+                data-tip="${row.status.label}: ${plural(row.count, 'task')} (${row.pct}%)"
+                aria-label="${row.status.label}: ${plural(row.count, 'task')}, ${row.pct}% of ${plural(stats.total, 'task')}">
+              <span class="sheat__name">${row.status.label}</span>
+              <span class="sheat__blocks" aria-hidden="true">
+                ${Array.from({ length: STATUS_BLOCKS }, (_, index) => html`<span class="sheat__block${index < row.active ? ' is-on' : ''}"></span>`)}
+              </span>
+              <span class="sheat__value"><strong>${row.count}</strong> <span class="sheat__pct">${row.pct}%</span></span>
+            </li>`,
+        )}
+      </ul>
+      <p class="heat__note">${stats.total === 0 ? 'No tasks yet.' : scaled ? `${plural(stats.total, 'task')} · blocks are scaled to 100%` : `${plural(stats.total, 'task')} · 1 block = 1 task`}</p>
     </section>
   `;
 }
 
-export function progressChart(series, range) {
-  const max = Math.max(1, ...series.flatMap((entry) => [entry.created, entry.completed]));
+/** Tooltip/label satu tanggal: "Wed, Oct 22, 2026: 3 tasks completed". */
+const dayLabel = (dateKey, count) => `${formatLongDate(dateKey)}: ${count === 0 ? 'no tasks completed' : `${plural(count, 'task')} completed`}`;
+
+export function weeklyActivityHeatmap({ completions, ui, ctx }) {
+  const monthKey = ui.activity.month;
+  const selected = ui.activity.selected;
+  const weeks = getMonthWeeks(monthKey);
+  const inSelectedMonth = selected && selected.startsWith(monthKey.slice(0, 7));
+  const monthTotal = weeks.flat().reduce((sum, cell) => sum + (cell.inMonth ? (completions[cell.dateKey] ?? 0) : 0), 0);
+  const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
   return html`
-    <section class="px-panel stats-card" aria-labelledby="chart-title">
-      <h3 class="px-panel__title font-pixel" id="chart-title">Progress Chart</h3>
-      <ul class="legend legend--inline">
-        <li><span class="legend__swatch tone-blue"></span> Created</li>
-        <li><span class="legend__swatch tone-green"></span> Completed</li>
-      </ul>
-      <div class="bars" role="img" aria-label="Tasks created and completed per day, ${range.label.toLowerCase()}. ${series.map((e) => `${formatShortDate(e.dateKey)}: ${e.created} created, ${e.completed} completed`).join('; ')}">
-        <div class="bars__scale" aria-hidden="true"><span>${max}</span><span>${Math.round(max / 2)}</span><span>0</span></div>
-        <div class="bars__plot">
-          ${series.map(
-            (entry) => html`
-              <div class="bars__col" title="${formatShortDate(entry.dateKey)}: ${entry.created} created, ${entry.completed} completed">
-                <div class="bars__pair">
-                  <span class="bar tone-blue" style="height: ${(entry.created / max) * 100}%"></span>
-                  <span class="bar tone-green" style="height: ${(entry.completed / max) * 100}%"></span>
-                </div>
-                <span class="bars__label">${getWeekdayShort(entry.dateKey)}</span>
-              </div>`,
-          )}
+    <section class="px-panel stats-card heat" aria-labelledby="heat-title">
+      <div class="px-panel__head heat__head">
+        <h3 class="px-panel__title font-pixel" id="heat-title">Weekly Activity Heatmap</h3>
+        <div class="heat__nav">
+          <button type="button" class="icon-btn icon-btn--framed" data-action="heat-prev" aria-label="Previous month">${icon('chevron-left', { size: 12 })}</button>
+          <span class="heat__month font-pixel" aria-live="polite">${formatMonthYear(monthKey)}</span>
+          <button type="button" class="icon-btn icon-btn--framed" data-action="heat-next" aria-label="Next month">${icon('chevron-right', { size: 12 })}</button>
+          <button type="button" class="px-btn px-btn--ghost px-btn--sm heat__today" data-action="heat-today">Today</button>
         </div>
+      </div>
+      <div class="heat__cal" role="grid" aria-label="Tasks completed per day, ${formatMonthYear(monthKey)}">
+        <div class="heat__week heat__week--head" role="row">
+          ${weekdays.map((name) => html`<span class="heat__dow" role="columnheader">${name}</span>`)}
+        </div>
+        ${weeks.map(
+          (week) => html`
+            <div class="heat__week" role="row">
+              ${week.map((cell) => {
+                if (!cell.inMonth) return html`<span class="heat__cell heat__cell--blank" role="gridcell" aria-hidden="true"></span>`;
+                const count = completions[cell.dateKey] ?? 0;
+                const level = getActivityLevel(count);
+                const classes = `heat__cell heat-${level}${cell.dateKey === ctx.todayKey ? ' is-today' : ''}${cell.dateKey === selected ? ' is-selected' : ''}`;
+                return html`
+                  <button type="button" class="${classes}" role="gridcell" data-action="heat-select-day" data-date="${cell.dateKey}"
+                          data-focus-id="heat-${cell.dateKey}" data-tip="${dayLabel(cell.dateKey, count)}"
+                          aria-label="${dayLabel(cell.dateKey, count)}" aria-pressed="${cell.dateKey === selected}">
+                    <span class="heat__day">${getDayNumber(cell.dateKey)}</span>
+                  </button>`;
+              })}
+            </div>`,
+        )}
+      </div>
+      <div class="heat__foot">
+        <div class="heat__legend" aria-label="Less activity to more activity">
+          <span class="heat__legend-label">Less activity</span>
+          ${ACTIVITY_LEVEL_NAMES.map((name, level) => html`<span class="heat__swatch heat-${level}" title="${name}"></span>`)}
+          <span class="heat__legend-label">More activity</span>
+        </div>
+        <p class="heat__readout" aria-live="polite">
+          ${inSelectedMonth
+            ? html`<strong>${formatLongDate(selected)}</strong> · ${plural(completions[selected] ?? 0, 'task')} done`
+            : `${plural(monthTotal, 'task')} done in ${MONTH_NAMES[parseDateKey(monthKey).getMonth()]}`}
+        </p>
       </div>
     </section>
   `;

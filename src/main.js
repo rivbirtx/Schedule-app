@@ -29,6 +29,7 @@ import { renderDashboard } from './pages/dashboard.js';
 
 import { bindTaskActions } from './features/tasks/task-actions.js';
 import { bindCalendarActions } from './features/calendar/calendar-actions.js';
+import { bindActivityActions } from './features/activity/activity-actions.js';
 
 const pageElement = document.getElementById('page');
 
@@ -55,6 +56,7 @@ function start() {
   // Pasang listener SEKALI di elemen induk (event delegation): tetap bekerja setelah render ulang.
   bindTaskActions(document.body);
   bindCalendarActions(document.body);
+  bindActivityActions(document.body);
 
   subscribe(renderApp);
   renderApp();
