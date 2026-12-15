@@ -18,7 +18,6 @@
 
 import { STORAGE_KEY, TASK_SORTS } from '../data/constants.js';
 import { createEmptyState } from '../data/empty-state.js';
-import { createDemoState } from '../data/demo-data.js';
 import { createTimeContext } from '../utils/date-utils.js';
 import { loadState, saveState } from '../services/storage-service.js';
 import * as taskService from '../services/task-service.js';
@@ -74,8 +73,8 @@ const emitNotice = (notice) => noticeListeners.forEach((listener) => listener(no
 
 /**
  * Muat data dari LocalStorage.
- *  - belum ada data     -> data demo
- *  - data valid         -> dipakai apa adanya (data demo TIDAK menimpa)
+ *  - belum ada data     -> mulai KOSONG (tanpa data demo)
+ *  - data valid         -> dipakai apa adanya; sisa data demo lama (id 'demo_...') dibersihkan otomatis
  *  - data rusak         -> salinan mentah dicadangkan (storage-service), aplikasi mulai kosong
  */
 export function initApp(storage) {
@@ -83,8 +82,10 @@ export function initApp(storage) {
   const loaded = loadState(storageRef);
   const ctx = createTimeContext();
 
+  let cleanedDemo = false;
   if (loaded.status === 'ok') {
-    state = loaded.state;
+    state = stripDemoData(loaded.state);
+    cleanedDemo = state !== loaded.state;
   } else if (loaded.status === 'recovered') {
     state = createEmptyState();
     emitNotice({
@@ -93,16 +94,29 @@ export function initApp(storage) {
       detail: 'The raw data was kept under the key pixelschedule.v1.backup.',
     });
   } else {
-    state = createDemoState(ctx.todayKey);
+    state = createEmptyState();
   }
   storageAvailable = loaded.status !== 'unavailable';
 
   ui = createInitialUi(ctx.todayKey);
-  if (loaded.status === 'empty') persist();
+  if (loaded.status === 'empty' || cleanedDemo) persist();
   if (loaded.status === 'unavailable') {
     emitNotice({ type: 'error', message: 'LocalStorage is unavailable. Changes will be lost on reload.' });
   }
   return loaded.status;
+}
+
+/** Buang sisa data demo versi lama (id berawalan 'demo_') yang sudah tersimpan di LocalStorage. */
+function stripDemoData(current) {
+  const isDemo = (item) => typeof item?.id === 'string' && item.id.startsWith('demo_');
+  const anyDemo = [...current.tasks, ...current.events, ...current.notes].some(isDemo);
+  if (!anyDemo) return current;
+  return {
+    ...current,
+    tasks: current.tasks.filter((item) => !isDemo(item)),
+    events: current.events.filter((item) => !isDemo(item)),
+    notes: current.notes.filter((item) => !isDemo(item)),
+  };
 }
 
 let persistWarningShown = false;

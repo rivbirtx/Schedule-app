@@ -48,11 +48,23 @@ test('storage tidak tersedia: loadState status unavailable', () => {
 
 // ---- Integrasi state + storage (WBS 7.4 - 7.6) -------------------------------
 
-test('initApp pertama kali memuat data demo dan menyimpannya', () => {
+test('initApp pertama kali mulai kosong (tanpa data demo) dan menyimpannya', () => {
   const storage = new MemoryStorage();
   assert.equal(app.initApp(storage), 'empty');
-  assert.ok(app.getState().tasks.length > 0);
+  assert.equal(app.getState().tasks.length, 0);
+  assert.equal(app.getState().events.length, 0);
   assert.ok(storage.getItem(STORAGE_KEY));
+});
+
+test('sisa data demo lama di LocalStorage dibersihkan, data pengguna dipertahankan', () => {
+  const storage = new MemoryStorage();
+  const demo = createDemoState('2026-10-22');
+  demo.tasks.push({ ...demo.tasks[0], id: 't_mine', title: 'Punya saya' });
+  saveState(demo, storage);
+  assert.equal(app.initApp(storage), 'ok');
+  assert.deepEqual(app.getState().tasks.map((t) => t.id), ['t_mine']);
+  assert.equal(app.getState().events.length, 0);
+  assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).events.length, 0);
 });
 
 test('data demo TIDAK menimpa data pengguna yang sudah ada', () => {
