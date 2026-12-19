@@ -50,8 +50,8 @@ function toolbar(ui) {
           (item) => html`<button type="button" class="px-segmented__btn" data-action="cal-view" data-view="${item.id}" aria-pressed="${String(item.id === view)}">${item.label}</button>`,
         )}
       </div>
-      <button type="button" class="px-btn px-btn--primary px-btn--sm cal-toolbar__add" data-action="add-event" data-date="${ui.calendar.selected}" data-focus-id="add-event-main">
-        ${icon('plus', { size: 12 })} Add Event
+      <button type="button" class="px-btn px-btn--primary px-btn--sm cal-toolbar__add" data-action="add-schedule" data-date="${ui.calendar.selected}" data-focus-id="add-schedule-main">
+        ${icon('plus', { size: 12 })} Add Schedule
       </button>
       <div class="cal-toolbar__nav">
         <button type="button" class="icon-btn icon-btn--framed" data-action="cal-prev" aria-label="Previous ${view}">${icon('chevron-left', { size: 12 })}</button>

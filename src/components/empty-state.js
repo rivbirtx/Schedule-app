@@ -7,7 +7,7 @@ import { icon } from './icons.js';
 
 /**
  * @param {{title: string, message?: string, icon?: string, actionLabel?: string, actionAttrs?: string}} props
- *   actionAttrs = atribut HTML tepercaya untuk tombol aksi, mis. 'data-action="add-task"'
+ *   actionAttrs = atribut HTML tepercaya untuk tombol aksi, mis. 'data-action="add-schedule"'
  */
 export function emptyState({ title, message = '', icon: iconName = 'star', actionLabel = '', actionAttrs = '' }) {
   return html`

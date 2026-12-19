@@ -79,14 +79,13 @@ export function taskList({ state, ui, ctx }) {
   const tasks = filterAndSortTasks(state.tasks, filters);
 
   const empty = state.tasks.length === 0
-    ? emptyState({ title: 'NO TASKS YET', message: 'Add your first task to get started.', icon: 'tasks', actionLabel: 'Add Task', actionAttrs: 'data-action="add-task"' })
+    ? emptyState({ title: 'NO TASKS YET', message: 'Add your first schedule to get started.', icon: 'tasks', actionLabel: 'Add Schedule', actionAttrs: 'data-action="add-schedule"' })
     : emptyState({ title: 'NO MATCHES', message: 'No task matches the current search or filters.', icon: 'search', actionLabel: 'Clear filters', actionAttrs: 'data-action="clear-filters"' });
 
   return html`
     <section class="px-panel tasks-panel" aria-labelledby="tasks-title">
       <header class="px-panel__head">
         <h2 class="px-panel__title font-pixel" id="tasks-title">${icon('tasks', { size: 16, className: 'text-yellow' })} ALL TASKS</h2>
-        <button type="button" class="px-btn px-btn--primary px-btn--sm" data-action="add-task" data-status="todo" data-focus-id="add-task-main">${icon('plus', { size: 12 })} Add Task</button>
       </header>
       ${filterBar(filters, hasActiveFilters)}
       <p class="tasks-panel__count" role="status" aria-live="polite">Showing ${tasks.length} of ${state.tasks.length} ${state.tasks.length === 1 ? 'task' : 'tasks'}</p>
