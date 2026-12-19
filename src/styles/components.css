@@ -323,7 +323,35 @@
 .modal__foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; padding: 0.8rem 1rem; background: var(--color-surface-2); border-top: var(--border-width) solid var(--color-line); }
 .modal__foot-left { margin-right: auto; }
 .confirm__message { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
- 
+
+/* ---- Add Schedule: pilihan jenis aktivitas (Task / Event) ---- */
+.type-picker__hint { margin: 0 0 0.75rem; color: var(--color-muted); font-size: 0.8125rem; }
+.type-picker { display: grid; gap: 0.75rem; }
+.type-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.85rem 0.9rem;
+  text-align: left;
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+  border: var(--border-width) solid var(--color-line);
+  box-shadow: var(--shadow-pixel-sm);
+  cursor: pointer;
+}
+.type-card:hover { background: var(--color-surface-3); border-color: var(--color-cyan); }
+.type-card:focus-visible { outline: 3px solid var(--color-yellow); outline-offset: 2px; }
+.type-card:active { transform: translate(2px, 2px); box-shadow: none; }
+.type-card__icon { flex: none; color: var(--color-cyan); padding-top: 0.1rem; }
+.type-card__text { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.type-card__label { font-size: 0.7rem; color: var(--color-yellow); }
+.type-card__desc { font-size: 0.875rem; line-height: 1.4; }
+.type-card__examples { font-size: 0.75rem; line-height: 1.4; color: var(--color-muted); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) {
+  .type-card:active { transform: none; }
+}
+
 @media (max-width: 639.98px) {
   .modal { max-width: none; max-height: 94vh; border-bottom-width: 0; }
 }
@@ -703,13 +731,9 @@ body.room-open { overflow: hidden; }
 .rnote__title {
   display: -webkit-box;
   -webkit-line-clamp: 3;
+  line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin-top: 0.3rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
 }
 .rnote--add {
   flex-direction: column;
