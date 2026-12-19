@@ -30,6 +30,7 @@ import { renderDashboard } from './pages/dashboard.js';
 import { bindTaskActions } from './features/tasks/task-actions.js';
 import { bindCalendarActions } from './features/calendar/calendar-actions.js';
 import { bindNotesActions } from './features/notes/notes-actions.js';
+import { bindScheduleActions } from './features/schedule/schedule-actions.js';
 
 const pageElement = document.getElementById('page');
 
@@ -57,6 +58,7 @@ function start() {
   bindTaskActions(document.body);
   bindCalendarActions(document.body);
   bindNotesActions(document.body);
+  bindScheduleActions(document.body);
 
   subscribe(renderApp);
   renderApp();

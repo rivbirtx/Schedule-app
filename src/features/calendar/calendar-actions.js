@@ -53,9 +53,7 @@ export function bindCalendarActions(root) {
     document.querySelector(`[data-focus-id="day-${next}"]`)?.focus(); // render sudah selesai (sinkron)
   });
 
-  delegate(root, 'click', '[data-action="add-event"]', (_event, element) => {
-    openEventModal({ date: element.dataset.date || getUi().calendar.selected });
-  });
+  // Menambah event baru lewat "Add Schedule" (features/schedule); di sini hanya edit/hapus.
   delegate(root, 'click', '[data-action="edit-event"]', (_event, element) => {
     openEventModal({ eventId: element.dataset.id });
   });

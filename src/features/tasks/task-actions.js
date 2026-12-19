@@ -1,7 +1,7 @@
 /**
  * task-actions.js
  * Menghubungkan klik/ubah pada elemen bertanda data-action ke tindakan tugas:
- * tambah, edit, centang selesai, dan filter daftar All Tasks.
+ * edit, centang selesai, dan filter daftar All Tasks. (Tambah tugas: features/schedule.)
  *
  * Pola event delegation: SATU listener di `root` untuk semua elemen yang cocok, termasuk
  * yang dirender ulang kemudian. Dipasang sekali dari main.js (tidak menumpuk).
@@ -11,10 +11,7 @@ import { getUi, toggleTaskDone, setTaskFilters, resetTaskFilters } from '../../s
 import { openTaskModal } from '../../components/task-modal.js';
 
 export function bindTaskActions(root) {
-  delegate(root, 'click', '[data-action="add-task"]', (_event, element) => {
-    openTaskModal({ status: element.dataset.status || 'todo', dueDate: element.dataset.date || '' });
-  });
-
+  // Menambah tugas baru lewat "Add Schedule" (features/schedule); di sini hanya edit.
   delegate(root, 'click', '[data-action="edit-task"]', (_event, element) => {
     openTaskModal({ taskId: element.dataset.id });
   });
