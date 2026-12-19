@@ -734,6 +734,11 @@ body.room-open { overflow: hidden; }
   line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  margin-top: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .rnote--add {
   flex-direction: column;

@@ -32,6 +32,30 @@
     <div id="toast-root" class="toast-root" role="status" aria-live="polite"></div>
 
     <noscript>Pixel Schedule needs JavaScript to run.</noscript>
+
+    <!--
+      Penjaga startup (skrip biasa, bukan modul, jadi tetap jalan saat aplikasi gagal dimuat).
+      Bila #page masih kosong setelah halaman selesai dimuat, berarti aplikasi gagal start (error kode,
+      atau dibuka lewat klik dua kali file HTML / Live Server). Tampilkan petunjuk penyebab dan cara menjalankannya.
+    -->
+    <script>
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          var page = document.getElementById('page');
+          if (!page || page.children.length > 0) return;
+          var box = document.createElement('div');
+          box.setAttribute('role', 'alert');
+          box.style.cssText = 'max-width:34rem;margin:2rem auto;padding:1rem 1.25rem;font:16px/1.5 system-ui,sans-serif;background:#111d30;color:#f1f5f9;border:3px solid #facc15';
+          box.innerHTML = '<strong>Pixel Schedule belum bisa dimuat.</strong>' +
+            '<p>Penyebab yang paling sering:</p>' +
+            '<ol><li>Ada error di kode. Tekan <b>F12</b>, buka tab <b>Console</b>, dan baca pesan merahnya.</li>' +
+            '<li>Halaman dibuka dengan klik dua kali file HTML atau Live Server. Jalankan lewat Vite:</li></ol>' +
+            '<pre style="background:#080f1a;padding:.6rem;overflow:auto">npm install\nnpm run dev</pre>' +
+            '<p>Lalu buka <code>http://localhost:5173</code>. Untuk hasil build: <code>npm run build</code> lalu <code>npm run preview</code>.</p>';
+          document.body.appendChild(box);
+        }, 1500);
+      });
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

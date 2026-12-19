@@ -24,14 +24,17 @@ Tes e2e memakai Playwright:
 npx playwright install chromium     # sekali saja
 npm run build && npm run preview &  # jalankan app
 npm run test:e2e                    # BASE_URL=http://localhost:4173/ (bawaan)
+node tests/e2e/add-schedule.mjs     # alur Add Schedule (Task/Event)
 ```
 
 ## Fitur
 
 - **Dashboard** satu halaman: daftar **All Tasks** (cari, filter status/kategori, urut deadline/dibuat), **kalender**
   (Month / Week / Day), panel **Today Schedule**, serta dua grafik (distribusi status dan Progress 7 hari terakhir).
-- **Tugas**: tambah, edit, hapus (dengan konfirmasi), subtask, kategori, status, deadline; centang untuk selesai.
-- **Kalender**: tambah/edit/hapus event; deadline tugas ditampilkan berbeda dari event; navigasi keyboard.
+- **Add Schedule**: satu tombol input (**+ Add Schedule**). Setelah ditekan, pengguna memilih **Task** atau **Event**, lalu mengisi form
+  sesuai jenisnya. Task dan Event tetap punya form, validasi, dan penyimpanan masing-masing.
+- **Tugas**: tambah (lewat Add Schedule), edit, hapus (dengan konfirmasi), subtask, kategori, status, deadline; centang untuk selesai.
+- **Kalender**: tambah (lewat Add Schedule)/edit/hapus event; deadline tugas ditampilkan berbeda dari event; navigasi keyboard.
 - **Penyimpanan**: LocalStorage (`pixelschedule.v1`) dengan versi schema, validasi saat dimuat, dan cadangan otomatis
   jika JSON rusak. Data demo hanya dimuat saat belum ada data.
 - **Notes (rak)**: catatan tampil sebagai buku di rak. Klik rak/buku -> efek masuk ke dalam rak, tulis catatan
@@ -52,7 +55,7 @@ Schedule-app/
 │   ├── state/              app-state
 │   ├── components/         task-list, charts, agenda, kalender, modal, toast, ikon
 │   ├── pages/              dashboard
-│   └── features/           tasks, calendar (event delegation)
+│   └── features/           tasks, calendar, notes, schedule (event delegation)
 └── tests/unit/             tes unit (node --test)
 ```
 
