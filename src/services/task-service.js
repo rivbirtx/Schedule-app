@@ -18,6 +18,61 @@ import { compareDateKeys, addDays, isoToDateKey } from '../utils/date-utils.js';
 
 const findTask = (state, taskId) => state.tasks.find((task) => task.id === taskId);
 
+// ---------------------------------------------------------------------------
+// Checklist (subtask)
+// ---------------------------------------------------------------------------
+
+/** Progres checklist sebuah tugas: { done, total, percent }. Tugas tanpa subtask -> total 0. */
+export function getChecklistProgress(task) {
+  const subtasks = task.subtasks ?? [];
+  const done = subtasks.filter((subtask) => subtask.done).length;
+  return { done, total: subtasks.length, percent: subtasks.length ? Math.round((done / subtasks.length) * 100) : 0 };
+}
+
+const isChecklistComplete = (task) => {
+  const { done, total } = getChecklistProgress(task);
+  return total > 0 && done === total;
+};
+
+/**
+ * Aturan checklist -> status, HANYA saat terjadi perubahan (transisi), supaya pilihan manual
+ * pengguna tidak ditimpa:
+ *   - checklist baru saja lengkap -> tugas otomatis selesai
+ *   - checklist yang tadinya lengkap kini tidak lagi, dan tugas selesai -> tugas dibuka lagi (To Do)
+ * Tugas yang ditandai selesai manual dengan subtask belum lengkap dibiarkan apa adanya.
+ * @returns {{task: Object, change: 'completed'|'reopened'|null}}
+ */
+function applyChecklistRule(before, after, ctx) {
+  const wasComplete = isChecklistComplete(before);
+  const isComplete = isChecklistComplete(after);
+  if (!wasComplete && isComplete && after.status !== 'done') {
+    return { task: { ...after, status: 'done', completedAt: ctx.nowIso }, change: 'completed' };
+  }
+  if (wasComplete && !isComplete && after.status === 'done') {
+    return { task: { ...after, status: 'todo', completedAt: null }, change: 'reopened' };
+  }
+  return { task: after, change: null };
+}
+
+/**
+ * Centang/uncentang satu subtask langsung dari daftar tugas.
+ * Hasil tambahan: `change` = 'completed' | 'reopened' | null (lihat applyChecklistRule).
+ */
+export function toggleSubtask(state, taskId, subtaskId, ctx) {
+  const existing = findTask(state, taskId);
+  if (!existing) return { ok: false, state, error: 'Task not found.' };
+  if (!(existing.subtasks ?? []).some((subtask) => subtask.id === subtaskId)) {
+    return { ok: false, state, error: 'Subtask not found.' };
+  }
+  const toggled = {
+    ...existing,
+    subtasks: existing.subtasks.map((subtask) => (subtask.id === subtaskId ? { ...subtask, done: !subtask.done } : subtask)),
+  };
+  const { task, change } = applyChecklistRule(existing, toggled, ctx);
+  const tasks = state.tasks.map((item) => (item.id === taskId ? task : item));
+  return { ok: true, task, change, state: { ...state, tasks } };
+}
+
 /** Buat tugas baru. */
 export function createTask(state, input, ctx) {
   const check = validateTaskInput(input);
@@ -40,14 +95,16 @@ export function updateTask(state, taskId, input, ctx) {
   if (!check.ok) return { ok: false, state, errors: check.errors };
 
   const { status } = check.value;
-  const task = {
+  const edited = {
     ...existing,
     ...check.value,
     // tetap selesai -> pertahankan waktu selesai lama; baru selesai -> sekarang; dibuka lagi -> null
     completedAt: status === 'done' ? (existing.status === 'done' ? existing.completedAt : ctx.nowIso) : null,
   };
+  // Aturan checklist berlaku juga saat subtask diubah lewat formulir (konsisten dengan centang di daftar).
+  const { task, change } = applyChecklistRule(existing, edited, ctx);
   const tasks = state.tasks.map((item) => (item.id === taskId ? task : item));
-  return { ok: true, task, state: { ...state, tasks } };
+  return { ok: true, task, change, state: { ...state, tasks } };
 }
 
 export function deleteTask(state, taskId) {

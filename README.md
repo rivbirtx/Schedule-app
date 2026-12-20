@@ -25,6 +25,7 @@ npx playwright install chromium     # sekali saja
 npm run build && npm run preview &  # jalankan app
 npm run test:e2e                    # BASE_URL=http://localhost:4173/ (bawaan)
 node tests/e2e/add-schedule.mjs     # alur Add Schedule (Task/Event)
+node tests/e2e/checklist.mjs        # checklist / subtask
 ```
 
 ## Fitur
@@ -34,6 +35,8 @@ node tests/e2e/add-schedule.mjs     # alur Add Schedule (Task/Event)
 - **Add Schedule**: satu tombol input (**+ Add Schedule**). Setelah ditekan, pengguna memilih **Task** atau **Event**, lalu mengisi form
   sesuai jenisnya. Task dan Event tetap punya form, validasi, dan penyimpanan masing-masing.
 - **Tugas**: tambah (lewat Add Schedule), edit, hapus (dengan konfirmasi), subtask, kategori, status, deadline; centang untuk selesai.
+- **Checklist (subtask)**: tiap tugas menampilkan progres `x/y`; klik untuk membuka daftar subtask dan mencentangnya langsung dari
+  daftar. Semua subtask tercentang -> tugas otomatis selesai; uncentang -> kembali ke To Do. Tugas yang diselesaikan manual tidak ditimpa.
 - **Kalender**: tambah (lewat Add Schedule)/edit/hapus event; deadline tugas ditampilkan berbeda dari event; navigasi keyboard.
 - **Penyimpanan**: LocalStorage (`pixelschedule.v1`) dengan versi schema, validasi saat dimuat, dan cadangan otomatis
   jika JSON rusak. Data demo hanya dimuat saat belum ada data.

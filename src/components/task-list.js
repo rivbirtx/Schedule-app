@@ -8,7 +8,7 @@
 import { html } from '../utils/dom-utils.js';
 import { formatShortDate } from '../utils/date-utils.js';
 import { STATUSES, CATEGORIES, TASK_SORTS, getCategory } from '../data/constants.js';
-import { filterAndSortTasks, isOverdue } from '../services/task-service.js';
+import { filterAndSortTasks, isOverdue, getChecklistProgress } from '../services/task-service.js';
 import { emptyState } from './empty-state.js';
 import { icon } from './icons.js';
 
@@ -58,9 +58,37 @@ function filterBar(filters, hasActiveFilters) {
   `;
 }
 
-function taskRow(task, todayKey) {
+/** Chip progres "2/5" + bar mini. Klik untuk membuka/menutup daftar subtask. */
+function progressChip(task, progress, open) {
+  return html`
+    <button type="button" class="task-row__progress ${progress.done === progress.total ? 'is-complete' : ''}" data-action="toggle-checklist" data-id="${task.id}" data-focus-id="checklist-${task.id}" aria-expanded="${open ? 'true' : 'false'}" aria-controls="checklist-${task.id}" aria-label="Checklist: ${progress.done} of ${progress.total} subtasks done. ${open ? 'Hide' : 'Show'} subtasks.">
+      ${icon(open ? 'arrow-up' : 'arrow-down', { size: 10 })}
+      <span class="task-row__progress-count">${progress.done}/${progress.total}</span>
+      <span class="task-row__bar" aria-hidden="true"><span class="task-row__bar-fill" style="width:${progress.percent}%"></span></span>
+    </button>
+  `;
+}
+
+function checklist(task) {
+  return html`
+    <ul class="task-row__checklist" id="checklist-${task.id}" aria-label="Subtasks of ${task.title}">
+      ${task.subtasks.map((subtask) => html`
+        <li class="task-row__sub ${subtask.done ? 'is-done' : ''}">
+          <label class="task-row__sub-label">
+            <input type="checkbox" class="px-check" data-action="toggle-subtask" data-id="${task.id}" data-sub-id="${subtask.id}" data-focus-id="sub-${subtask.id}" ${subtask.done ? 'checked' : ''} />
+            <span>${subtask.title}</span>
+          </label>
+        </li>`)}
+    </ul>
+  `;
+}
+
+function taskRow(task, todayKey, openChecklists) {
   const done = task.status === 'done';
   const overdue = isOverdue(task, todayKey);
+  const progress = getChecklistProgress(task);
+  const hasChecklist = progress.total > 0;
+  const open = hasChecklist && openChecklists.includes(task.id);
   return html`
     <li class="task-row ${done ? 'is-done' : ''}" data-id="${task.id}">
       <input type="checkbox" class="px-check" data-action="toggle-done" data-id="${task.id}" data-focus-id="check-${task.id}" ${done ? 'checked' : ''} aria-label="Mark ${task.title} as ${done ? 'not done' : 'done'}" />
@@ -69,6 +97,8 @@ function taskRow(task, todayKey) {
       <span class="task-row__due ${overdue ? 'is-overdue' : ''}">
         ${task.dueDate ? html`${icon('calendar', { size: 12 })} ${formatShortDate(task.dueDate)}${overdue ? html`<span class="visually-hidden"> (overdue)</span>` : ''}` : html`<span class="task-row__none">No deadline</span>`}
       </span>
+      ${hasChecklist ? progressChip(task, progress, open) : ''}
+      ${open ? checklist(task) : ''}
     </li>
   `;
 }
@@ -90,7 +120,7 @@ export function taskList({ state, ui, ctx }) {
       ${filterBar(filters, hasActiveFilters)}
       <p class="tasks-panel__count" role="status" aria-live="polite">Showing ${tasks.length} of ${state.tasks.length} ${state.tasks.length === 1 ? 'task' : 'tasks'}</p>
       ${tasks.length
-        ? html`<ul class="task-list">${tasks.map((task) => taskRow(task, ctx.todayKey))}</ul>`
+        ? html`<ul class="task-list">${tasks.map((task) => taskRow(task, ctx.todayKey, ui.openChecklists))}</ul>`
         : empty}
     </section>
   `;

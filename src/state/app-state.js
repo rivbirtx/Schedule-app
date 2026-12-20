@@ -41,6 +41,7 @@ function createInitialUi(todayKey) {
     agendaDate: todayKey, // tanggal di panel Today Schedule
     calendar: { view: 'month', date: todayKey, selected: todayKey },
     taskFilters: { query: '', status: 'all', category: 'all', sort: 'due', direction: 'asc' },
+    openChecklists: [], // id tugas yang checklist-nya sedang dibuka di daftar
   };
 }
 
@@ -156,6 +157,26 @@ export const addTask = (input) => commit(taskService.createTask(state, input, cr
 export const editTask = (taskId, input) => commit(taskService.updateTask(state, taskId, input, createTimeContext()));
 export const removeTask = (taskId) => commit(taskService.deleteTask(state, taskId));
 export const toggleTaskDone = (taskId) => commit(taskService.toggleTaskDone(state, taskId, createTimeContext()));
+
+/** Centang subtask dari daftar tugas. Beri tahu pengguna bila status tugas ikut berubah otomatis. */
+export function toggleSubtask(taskId, subtaskId) {
+  const result = commit(taskService.toggleSubtask(state, taskId, subtaskId, createTimeContext()));
+  if (result.ok && result.change === 'completed') {
+    emitNotice({ type: 'success', message: 'All subtasks done. Task marked as completed.' });
+  } else if (result.ok && result.change === 'reopened') {
+    emitNotice({ type: 'info', message: 'Subtask unchecked. Task moved back to To Do.' });
+  }
+  return result;
+}
+
+/** Buka/tutup checklist sebuah tugas di daftar (hanya UI, tidak disimpan). */
+export function toggleChecklistOpen(taskId) {
+  const open = new Set(ui.openChecklists);
+  if (open.has(taskId)) open.delete(taskId);
+  else open.add(taskId);
+  ui = { ...ui, openChecklists: [...open] };
+  notify();
+}
 
 // ---------------------------------------------------------------------------
 // Action: event

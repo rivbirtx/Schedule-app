@@ -421,6 +421,40 @@
 .task-row__due { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--color-muted); font-size: 0.75rem; white-space: nowrap; }
 .task-row__due.is-overdue { color: var(--color-red); font-weight: 700; }
 .task-row__none { font-style: italic; }
+
+/* ---- Checklist (subtask) pada baris tugas ---- */
+.task-row__progress {
+  grid-column: 2 / -1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.15rem 0.45rem;
+  color: var(--color-muted);
+  background: transparent;
+  border: var(--border-width) solid var(--color-line);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.task-row__progress:hover { color: var(--color-cyan); border-color: var(--color-cyan); }
+.task-row__progress:focus-visible { outline: 3px solid var(--color-yellow); outline-offset: 2px; }
+.task-row__progress.is-complete { color: var(--color-green); }
+.task-row__progress-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.task-row__bar { width: 3.5rem; height: 0.4rem; background: var(--color-surface); border: 1px solid var(--color-line); }
+.task-row__bar-fill { display: block; height: 100%; background: var(--color-cyan); }
+.task-row__progress.is-complete .task-row__bar-fill { background: var(--color-green); }
+.task-row__checklist {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.2rem 0 0.1rem;
+  list-style: none;
+  cursor: default;
+}
+.task-row__sub-label { display: flex; align-items: center; gap: 0.55rem; font-size: 0.8125rem; line-height: 1.35; cursor: pointer; overflow-wrap: anywhere; }
+.task-row__sub.is-done .task-row__sub-label span { color: var(--color-muted); text-decoration: line-through; }
  
 /* Layar sempit & kolom Tasks di dashboard: judul satu baris penuh, kategori + deadline di bawahnya */
 @media (max-width: 1023.98px) {
