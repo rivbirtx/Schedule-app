@@ -109,7 +109,7 @@ export function taskList({ state, ui, ctx }) {
   const tasks = filterAndSortTasks(state.tasks, filters);
 
   const empty = state.tasks.length === 0
-    ? emptyState({ title: 'NO TASKS YET', message: 'Add your first schedule to get started.', icon: 'tasks', actionLabel: 'Add Schedule', actionAttrs: 'data-action="add-schedule"' })
+    ? emptyState({ title: 'NO TASKS YET', message: 'Use the + button in Today Schedule to add your first schedule.', icon: 'tasks' })
     : emptyState({ title: 'NO MATCHES', message: 'No task matches the current search or filters.', icon: 'search', actionLabel: 'Clear filters', actionAttrs: 'data-action="clear-filters"' });
 
   return html`

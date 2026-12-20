@@ -224,7 +224,6 @@ body.modal-open {
     grid-auto-rows: minmax(0, 1fr);
   }
   .calendar .week-day__list { flex: 1; min-height: 0; overflow-y: auto; }
-  .calendar > .day-view { flex: 1; min-height: 0; overflow-y: auto; }
  
   /* Today Schedule mengisi kolom kanan; daftarnya scroll di dalam jika panjang */
   .dash__side > .agenda,

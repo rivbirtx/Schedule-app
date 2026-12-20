@@ -493,12 +493,10 @@
    ============================================================================= */
  
 .cal-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; }
-.cal-toolbar__add { margin-left: auto; }
 .cal-toolbar__nav { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; order: 3; }
 .cal-toolbar__label { flex: 1; min-width: 9rem; font-size: 0.75rem; text-align: center; color: var(--color-ink); }
 @media (min-width: 900px) {
   .cal-toolbar__nav { flex: 1; order: 0; margin-left: 0.5rem; }
-  .cal-toolbar__add { order: 4; }
 }
  
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
@@ -568,6 +566,8 @@
 @media (min-width: 640px) { .week-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1100px) { .week-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
 .week-day { display: flex; flex-direction: column; min-width: 0; background: var(--color-surface-2); border: var(--border-width) solid var(--color-line); }
+.week-day { cursor: pointer; }
+.week-day:hover { border-color: var(--color-cyan); }
 .week-day.is-today { border-color: var(--color-yellow); }
 .week-day.is-selected { box-shadow: inset 0 0 0 2px var(--color-cyan); }
 .week-day__head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding: 0.5rem; background: var(--color-surface); color: var(--color-ink); border: 0; border-bottom: 2px solid var(--color-line); }
@@ -581,10 +581,6 @@
 .week-day__list .cal-item__title { flex: 1 1 5rem; }
 .week-day__empty { color: var(--color-line); text-align: center; }
  
-.day-view { display: flex; flex-direction: column; gap: 0.5rem; }
-.day-view__heading { margin-top: 0.4rem; color: var(--color-muted); font-size: 0.6rem; }
-.day-view__list { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.day-view__empty { margin: 0; padding: 1.5rem; border: 2px dashed var(--color-line); color: var(--color-muted); text-align: center; }
  
 .donut-wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.25rem; padding: 0.5rem 0; }
 .donut { position: relative; width: 9.5rem; height: 9.5rem; flex: none; }

@@ -51,7 +51,7 @@ export function agendaPanel({ state, ui, ctx }) {
     <section class="px-panel agenda" aria-labelledby="agenda-title">
       <header class="px-panel__head">
         <h2 class="px-panel__title font-pixel" id="agenda-title">${icon('clock', { size: 16, className: 'text-pink' })} TODAY SCHEDULE</h2>
-        <button type="button" class="icon-btn icon-btn--framed" data-action="add-schedule" data-date="${date}" data-focus-id="add-schedule-agenda" aria-label="Add schedule on ${formatLongDate(date)}">
+        <button type="button" class="icon-btn icon-btn--framed" data-action="add-schedule" data-date="${date}" data-focus-id="add-schedule-agenda" title="Add schedule" aria-label="Add schedule on ${formatLongDate(date)}">
           ${icon('plus', { size: 14 })}
         </button>
       </header>

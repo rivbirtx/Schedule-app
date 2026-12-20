@@ -31,9 +31,10 @@ node tests/e2e/checklist.mjs        # checklist / subtask
 ## Fitur
 
 - **Dashboard** satu halaman: daftar **All Tasks** (cari, filter status/kategori, urut deadline/dibuat), **kalender**
-  (Month / Week / Day), panel **Today Schedule**, serta dua grafik (distribusi status dan Progress 7 hari terakhir).
-- **Add Schedule**: satu tombol input (**+ Add Schedule**). Setelah ditekan, pengguna memilih **Task** atau **Event**, lalu mengisi form
-  sesuai jenisnya. Task dan Event tetap punya form, validasi, dan penyimpanan masing-masing.
+  (Month / Week), panel **Today Schedule**, serta dua grafik (distribusi status dan Progress 7 hari terakhir).
+- **Add Schedule**: satu-satunya pintu input aktivitas. Tombol **+** ada di panel **Today Schedule** (dan tombol di keadaan kosongnya);
+  klik sebuah tanggal di kalender (Month, atau kolom hari di Week) juga membukanya dengan tanggal itu. Pengguna memilih **Task** atau
+  **Event**, lalu mengisi form sesuai jenisnya. Task dan Event tetap punya form, validasi, dan penyimpanan masing-masing.
 - **Tugas**: tambah (lewat Add Schedule), edit, hapus (dengan konfirmasi), subtask, kategori, status, deadline; centang untuk selesai.
 - **Checklist (subtask)**: tiap tugas menampilkan progres `x/y`; klik untuk membuka daftar subtask dan mencentangnya langsung dari
   daftar. Semua subtask tercentang -> tugas otomatis selesai; uncentang -> kembali ke To Do. Tugas yang diselesaikan manual tidak ditimpa.

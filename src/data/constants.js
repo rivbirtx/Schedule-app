@@ -40,7 +40,6 @@ export const EVENT_COLORS = ['blue', 'pink', 'yellow', 'purple', 'green', 'cyan'
 export const CALENDAR_VIEWS = [
   { id: 'month', label: 'Month' },
   { id: 'week', label: 'Week' },
-  { id: 'day', label: 'Day' },
 ];
 
 // direction bawaan tiap jenis pengurutan: due = terdekat dulu, created = terbaru dulu

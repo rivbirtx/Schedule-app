@@ -1,12 +1,13 @@
 /**
  * calendar-actions.js
- * Interaksi kalender dan agenda: ganti view, navigasi tanggal, pilih hari, tambah/edit/hapus event,
+ * Interaksi kalender dan agenda: ganti view, navigasi tanggal, klik hari (membuka Add Schedule), edit/hapus event,
  * navigasi keyboard (tombol panah) di grid hari, dan navigasi tanggal panel Today Schedule.
  * Logika perhitungan tanggal ada di calendar-navigation.js (murni & teruji).
  */
 import { delegate } from '../../utils/dom-utils.js';
 import { addDays, getTodayKey, getWeekDays } from '../../utils/date-utils.js';
 import { getUi, setCalendar, setAgendaDate } from '../../state/app-state.js';
+import { openSchedulePicker } from '../../components/schedule-picker.js';
 import { shiftDate, moveSelection, isSameMonth } from './calendar-navigation.js';
 import { openEventModal } from '../../components/event-modal.js';
 import { deleteEventFlow } from '../../components/delete-flow.js';
@@ -16,6 +17,18 @@ function anchorFor(view, currentDate, selected) {
   if (view === 'month') return isSameMonth(currentDate, selected) ? currentDate : selected;
   if (view === 'week') return getWeekDays(currentDate).includes(selected) ? currentDate : selected;
   return selected;
+}
+
+/**
+ * Klik sebuah hari di kalender: tandai sebagai hari terpilih, arahkan panel Today Schedule ke hari itu,
+ * lalu buka Add Schedule (pilihan Task/Event) dengan tanggal tersebut sebagai nilai awal.
+ */
+function chooseDay(selected) {
+  const { view, date } = getUi().calendar;
+  setCalendar({ selected, date: anchorFor(view, date, selected) });
+  setAgendaDate(selected);
+  document.querySelector(`[data-focus-id="day-${selected}"]`)?.focus(); // render sudah selesai (sinkron); fokus kembali ke sini saat dialog ditutup
+  openSchedulePicker({ date: selected });
 }
 
 export function bindCalendarActions(root) {
@@ -35,13 +48,15 @@ export function bindCalendarActions(root) {
     setCalendar({ date: today, selected: today });
   });
 
-  delegate(root, 'click', '[data-action="cal-select-day"]', (_event, element) => {
-    const { view, date } = getUi().calendar;
-    const selected = element.dataset.date;
-    setCalendar({ selected, date: anchorFor(view, date, selected) });
+  delegate(root, 'click', '[data-action="cal-select-day"]', (_event, element) => chooseDay(element.dataset.date));
+
+  // Tampilan Week: bagian kosong kolom hari juga bisa diklik (tombol event/deadline punya aksi sendiri)
+  delegate(root, 'click', '.week-day[data-date]', (event, column) => {
+    if (event.target.closest('button, a, input')) return;
+    chooseDay(column.dataset.date);
   });
 
-  // Tombol panah di grid hari (month) / kepala hari (week)
+  // Tombol panah di grid hari (month) / kepala hari (week): hanya memindah pilihan. Enter/Spasi membuka Add Schedule.
   root.addEventListener('keydown', (event) => {
     const target = event.target instanceof Element ? event.target.closest('[data-action="cal-select-day"]') : null;
     if (!target) return;

@@ -1,10 +1,10 @@
 /**
  * calendar-view.js
- * Kalender Month / Week / Day + panel "Events on <tanggal>".
+ * Kalender Month / Week + panel "Events on <tanggal>".
  *
  * Sumber data: event-service.indexByDate(state) -> Map(tanggal -> { events, deadlines }).
  * Event dan deadline tugas ditampilkan BERBEDA:
- *   - event    : batang berwarna (di bulan) / tombol berjam (di minggu & hari)
+ *   - event    : batang berwarna (di bulan) / tombol berjam (di minggu)
  *   - deadline : kotak kecil (merah = belum selesai, hijau = selesai)
  *
  * Komponen ini hanya merender. Semua klik ditangani features/calendar/calendar-actions.js
@@ -50,9 +50,6 @@ function toolbar(ui) {
           (item) => html`<button type="button" class="px-segmented__btn" data-action="cal-view" data-view="${item.id}" aria-pressed="${String(item.id === view)}">${item.label}</button>`,
         )}
       </div>
-      <button type="button" class="px-btn px-btn--primary px-btn--sm cal-toolbar__add" data-action="add-schedule" data-date="${ui.calendar.selected}" data-focus-id="add-schedule-main">
-        ${icon('plus', { size: 12 })} Add Schedule
-      </button>
       <div class="cal-toolbar__nav">
         <button type="button" class="icon-btn icon-btn--framed" data-action="cal-prev" aria-label="Previous ${view}">${icon('chevron-left', { size: 12 })}</button>
         <h2 class="cal-toolbar__label font-pixel" aria-live="polite">${getRangeLabel(view, date)}</h2>
@@ -80,7 +77,7 @@ function monthCell({ dateKey, inMonth }, day, { todayKey, selected }) {
 
   return html`
     <button type="button" class="${classes}" data-action="cal-select-day" data-date="${dateKey}" data-focus-id="day-${dateKey}"
-      aria-pressed="${String(dateKey === selected)}" aria-label="${describeDay(dateKey, day)}">
+      aria-pressed="${String(dateKey === selected)}" aria-haspopup="dialog" aria-label="${describeDay(dateKey, day)}. Add schedule" title="Add schedule on this date">
       <span class="cal-cell__num">${getDayNumber(dateKey)}</span>
       <span class="cal-cell__marks" aria-hidden="true">
         ${bars.map((event) => html`<span class="cal-bar tone-${event.color}"><span class="cal-bar__text">${event.title}</span></span>`)}
@@ -117,7 +114,7 @@ function legend() {
 }
 
 // ---------------------------------------------------------------------------
-// Item yang bisa diklik (dipakai Week, Day, dan panel detail)
+// Item yang bisa diklik (dipakai Week dan panel detail)
 // ---------------------------------------------------------------------------
 
 function eventButton(event) {
@@ -152,8 +149,8 @@ function weekView(index, ui, ctx) {
         const classes = ['week-day', dateKey === ctx.todayKey ? 'is-today' : '', dateKey === ui.calendar.selected ? 'is-selected' : ''].join(' ');
         const empty = day.events.length + day.deadlines.length === 0;
         return html`
-          <section class="${classes}" aria-label="${describeDay(dateKey, day)}">
-            <button type="button" class="week-day__head" data-action="cal-select-day" data-date="${dateKey}" data-focus-id="day-${dateKey}" aria-pressed="${String(dateKey === ui.calendar.selected)}">
+          <section class="${classes}" data-date="${dateKey}" aria-label="${describeDay(dateKey, day)}">
+            <button type="button" class="week-day__head" data-action="cal-select-day" data-date="${dateKey}" data-focus-id="day-${dateKey}" aria-pressed="${String(dateKey === ui.calendar.selected)}" aria-haspopup="dialog" title="Add schedule on this date">
               <span class="week-day__name font-pixel">${getWeekdayShort(dateKey)}</span>
               <span class="week-day__num">${getDayNumber(dateKey)}</span>
             </button>
@@ -167,32 +164,6 @@ function weekView(index, ui, ctx) {
       })}
     </div>
     ${legend()}
-  `;
-}
-
-// ---------------------------------------------------------------------------
-// Day
-// ---------------------------------------------------------------------------
-
-function dayView(index, ui) {
-  const day = index.get(ui.calendar.date) ?? EMPTY_DAY;
-  const empty = day.events.length + day.deadlines.length === 0;
-  return html`
-    <div class="day-view">
-      ${empty ? html`<p class="day-view__empty">Nothing scheduled on this day.</p>` : ''}
-      ${day.deadlines.length
-        ? html`
-            <h3 class="day-view__heading font-pixel">DEADLINES</h3>
-            <ul class="day-view__list">${day.deadlines.map((task) => html`<li>${deadlineButton(task)}</li>`)}</ul>
-          `
-        : ''}
-      ${day.events.length
-        ? html`
-            <h3 class="day-view__heading font-pixel">SCHEDULE</h3>
-            <ul class="day-view__list">${day.events.map((event) => html`<li>${eventButton(event)}</li>`)}</ul>
-          `
-        : ''}
-    </div>
   `;
 }
 
@@ -217,12 +188,12 @@ function detailPanel(index, ui) {
 export function calendarView({ state, ui, ctx }) {
   const index = indexByDate(state);
   const { view } = ui.calendar;
-  const body = view === 'month' ? monthView(index, ui, ctx) : view === 'week' ? weekView(index, ui, ctx) : dayView(index, ui);
+  const body = view === 'week' ? weekView(index, ui, ctx) : monthView(index, ui, ctx);
   return html`
     <section class="px-panel calendar" aria-label="Calendar">
       ${toolbar(ui)}
       ${body}
     </section>
-    ${view === 'day' ? '' : detailPanel(index, ui)}
+    ${detailPanel(index, ui)}
   `;
 }
