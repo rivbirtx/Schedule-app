@@ -1,0 +1,382 @@
+/*
+ * cozy-room.css - gaya & animasi "Pixel Cozy Room" (src/components/cozy-room.js).
+ *
+ * Aturan yang dipakai di seluruh file ini:
+ *   - Animasi hanya memakai transform dan opacity (tidak memicu layout reflow).
+ *   - Setiap layer (hujan, awan, monitor, uap, ...) punya durasi sendiri, jadi tidak pernah sinkron.
+ *   - Delay negatif dipakai supaya animasi langsung terlihat "sudah berjalan" saat dashboard digambar ulang.
+ *   - Tidak ada JavaScript yang berjalan selama animasi.
+ */
+
+/* ---- Panel & tumpukan layer ------------------------------------------------------------------ */
+
+.cozy-panel {
+  padding: 0;
+  overflow: hidden;
+}
+
+.cozy {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  /*
+   * Warna isi untuk sisi kiri/kanan bila panel lebih lebar dari gambar (lihat @container di bawah).
+   * Garis pembaginya sengaja sama dengan baris dinding, meja, dan kolong meja di gambar.
+   */
+  background: linear-gradient(
+    #12112b 0,
+    #1c1b42 75%,
+    #b3733f 75%,
+    #b3733f 76%,
+    #8a5230 76%,
+    #8a5230 79%,
+    #5a3520 79%,
+    #5a3520 82%,
+    #0d0c1f 82%
+  );
+  container-type: size;
+  contain: layout paint style;
+  isolation: isolate;
+  user-select: none;
+}
+
+/*
+ * Mode dashboard satu layar (lihat layout.css): tinggi baris grafik dikunci 16rem, jadi ruangan
+ * mengisi panel apa adanya (bukan memaksa rasio 16:9). Gambar dipotong tipis di atas/bawah (slice).
+ */
+@media (min-width: 1200px) and (min-height: 700px) {
+  .cozy-panel { position: relative; }
+  .cozy {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    aspect-ratio: auto;
+  }
+}
+
+/* Semua layer menumpuk persis di atas satu sama lain dan tidak menangkap klik. */
+.cozy__layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/*
+ * Panel yang jauh lebih lebar daripada gambar (rasio gambar 220:100): gambar ditampilkan utuh di tengah,
+ * bukan dipotong atas-bawah. Semua layer memakai aturan yang sama supaya tetap sejajar.
+ */
+@container (min-aspect-ratio: 11 / 5) {
+  .cozy__layer {
+    inset: 0 auto 0 50%;
+    width: auto;
+    height: 100%;
+    aspect-ratio: 11 / 5;
+    transform: translateX(-50%);
+  }
+}
+
+/* ---- Layer 1: cahaya monitor di dinding -------------------------------------------------------- */
+
+.cz-halo {
+  animation: cz-halo 6s ease-in-out infinite alternate;
+}
+
+/* Cahaya hangat lampu meja di dinding berdenyut sangat pelan. */
+.cz-lampwall {
+  animation: cz-lampglow 7s ease-in-out infinite alternate;
+}
+
+@keyframes cz-halo {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+/* ---- Layer 2: cuaca di jendela ---------------------------------------------------------------- */
+
+/*
+ * Hujan: satu persegi panjang berisi pola tetesan (SVG <pattern>) yang digeser sejauh satu periode pola.
+ * Karena digeser tepat sebesar satu ubin, putarannya mulus tanpa lompatan.
+ * Tiga lapisan dengan kecepatan berbeda memberi kesan kedalaman.
+ */
+.cz-rain {
+  will-change: transform;
+  animation: cz-rain var(--d, 0.5s) linear infinite;
+}
+
+@keyframes cz-rain {
+  to { transform: translate(var(--dx), var(--dy)); }
+}
+
+/* Awan bergeser pelan dari kiri ke kanan lalu muncul lagi dari kiri. */
+.cz-cloud {
+  opacity: 0.92;
+  animation: cz-cloud var(--d, 80s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes cz-cloud {
+  from { transform: translateX(var(--from, -30px)); }
+  to { transform: translateX(46px); }
+}
+
+/* Lampu gedung berkedip halus (naik-turun opacity), tiap kelas dengan ritme berbeda. */
+.cz-w-a { animation: cz-twinkle 4.2s ease-in-out infinite; animation-delay: -1s; }
+.cz-w-b { animation: cz-twinkle 6.5s ease-in-out infinite; animation-delay: -3.4s; }
+.cz-w-c { animation: cz-twinkle 9s ease-in-out infinite; animation-delay: -6s; }
+
+@keyframes cz-twinkle {
+  0%, 55%, 100% { opacity: 1; }
+  68%, 82% { opacity: 0.15; }
+}
+
+/* Lampu merah di puncak menara. */
+.cz-beacon {
+  animation: cz-beacon 2.4s ease-in-out infinite;
+}
+
+@keyframes cz-beacon {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+/* Kilat: sangat tipis dan jarang. Hanya muncul di dalam area jendela. */
+.cz-flash {
+  opacity: 0;
+  animation: cz-flash 11s linear infinite;
+  animation-delay: -4s;
+}
+
+@keyframes cz-flash {
+  0%, 90%, 100% { opacity: 0; }
+  91% { opacity: 0.14; }
+  92% { opacity: 0.02; }
+  93% { opacity: 0.18; }
+  96% { opacity: 0; }
+}
+
+/* ---- Layer 3: lampu, kucing tidur, tanaman, LED ------------------------------------------------- */
+
+.cz-lampglow,
+.cz-cone {
+  animation: cz-lampglow 7s ease-in-out infinite alternate;
+}
+
+/* Mata robot di rak berkedip sesekali. */
+.cz-robot-eyes {
+  transform-origin: 84.5px 13px;
+  animation: cz-blink 6.8s ease-in-out infinite;
+  animation-delay: -2s;
+}
+
+@keyframes cz-lampglow {
+  from { opacity: 0.75; }
+  to { opacity: 1; }
+}
+
+.cz-led {
+  animation: cz-beacon 3.2s ease-in-out infinite;
+}
+
+/* Perut kucing tidur naik-turun pelan. */
+.cz-breathe {
+  transform-origin: 150px 77px;
+  animation: cz-breathe 3.4s ease-in-out infinite alternate;
+}
+
+@keyframes cz-breathe {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(1.14); }
+}
+
+/* Huruf "z" melayang dari kepala kucing tidur. */
+.cz-z {
+  opacity: 0;
+  animation: cz-z 6s ease-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes cz-z {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 0.85; }
+  70% { opacity: 0.35; }
+  100% { opacity: 0; transform: translate(5px, -9px); }
+}
+
+/* Daun bergoyang sangat pelan, berporos di pot. */
+.cz-sway {
+  transform-origin: 178px 66px;
+  animation: cz-sway 5s ease-in-out infinite alternate;
+}
+
+.cz-sway-hang {
+  transform-origin: 47px 3px;
+  animation: cz-sway 6.5s ease-in-out infinite alternate;
+  animation-delay: -2s;
+}
+
+@keyframes cz-sway {
+  from { transform: rotate(-1.6deg); }
+  to { transform: rotate(1.6deg); }
+}
+
+/* ---- Layer 4: kucing di layar monitor ------------------------------------------------------------- */
+
+/* Napas kucing: frame animation 2 langkah (turun 1 pixel lalu kembali), terasa seperti sprite 8-bit. */
+.cz-cat {
+  animation: cz-bob 2.8s steps(1, end) infinite;
+}
+
+@keyframes cz-bob {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(1px); }
+}
+
+/* Mata berkedip sesekali: skala vertikal mengecil sebentar. */
+.cz-eyes-blink {
+  transform-origin: 15.5px 9px;
+  animation: cz-blink 4.6s ease-in-out infinite;
+}
+
+@keyframes cz-blink {
+  0%, 91%, 97%, 100% { transform: scaleY(1); }
+  93%, 95% { transform: scaleY(0.1); }
+}
+
+/* Telinga bergerak sesekali, kiri dan kanan dengan ritme berbeda. */
+.cz-ear--l {
+  transform-origin: 11px 6px;
+  animation: cz-ear-l 7.3s ease-in-out infinite;
+}
+
+.cz-ear--r {
+  transform-origin: 20px 6px;
+  animation: cz-ear-r 9.1s ease-in-out infinite;
+  animation-delay: -3s;
+}
+
+@keyframes cz-ear-l {
+  0%, 66%, 76%, 100% { transform: translateY(0) rotate(0); }
+  69%, 73% { transform: translateY(-1px) rotate(-8deg); }
+  71% { transform: translateY(0) rotate(0); }
+}
+
+@keyframes cz-ear-r {
+  0%, 58%, 68%, 100% { transform: translateY(0) rotate(0); }
+  61%, 65% { transform: translateY(-1px) rotate(8deg); }
+  63% { transform: translateY(0) rotate(0); }
+}
+
+/* Ekspresi: sesekali mata berubah jadi "^ ^" dan muncul hati kecil. */
+.cz-eyes-normal {
+  animation: cz-eyes-normal 11s steps(1, end) infinite;
+}
+
+.cz-eyes-happy {
+  opacity: 0;
+  animation: cz-eyes-happy 11s steps(1, end) infinite;
+}
+
+.cz-heart {
+  opacity: 0;
+  animation: cz-heart 11s ease-out infinite;
+}
+
+@keyframes cz-eyes-normal {
+  0%, 100% { opacity: 1; }
+  40% { opacity: 0; }
+  52% { opacity: 1; }
+}
+
+@keyframes cz-eyes-happy {
+  0%, 100% { opacity: 0; }
+  40% { opacity: 1; }
+  52% { opacity: 0; }
+}
+
+@keyframes cz-heart {
+  0%, 40%, 100% { opacity: 0; transform: translateY(0); }
+  44% { opacity: 1; }
+  52% { opacity: 0; transform: translateY(-3px); }
+}
+
+/* Cahaya layar berubah halus, plus pita scanline yang lewat pelan. */
+.cz-screenglow {
+  animation: cz-screenglow 5.5s ease-in-out infinite alternate;
+}
+
+@keyframes cz-screenglow {
+  from { opacity: 0.25; }
+  to { opacity: 0.8; }
+}
+
+.cz-scanband {
+  opacity: 0.05;
+  animation: cz-scanband 6.5s linear infinite;
+}
+
+@keyframes cz-scanband {
+  from { transform: translateY(-4px); }
+  to { transform: translateY(17px); }
+}
+
+.cz-spark {
+  animation: cz-twinkle 3.6s ease-in-out infinite;
+}
+
+.cz-spark-b { animation-duration: 5.2s; animation-delay: -1.7s; }
+.cz-spark-c { animation-duration: 4.4s; animation-delay: -3s; }
+
+/* ---- Layer 5: uap kopi ---------------------------------------------------------------------------------- */
+
+/*
+ * Tiap kepul uap punya durasi dan delay sendiri. Naik dengan steps() supaya bergerak per pixel (gaya 8-bit),
+ * sementara fade memakai animasi terpisah agar tetap lembut.
+ */
+.cz-steam {
+  opacity: 0;
+  animation:
+    cz-steam-rise var(--d, 4.8s) steps(12, end) infinite,
+    cz-steam-fade var(--d, 4.8s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes cz-steam-rise {
+  from { transform: translate(0, 0); }
+  to { transform: translate(var(--drift, 0px), -19px); }
+}
+
+@keyframes cz-steam-fade {
+  0% { opacity: 0; }
+  20% { opacity: 0.75; }
+  65% { opacity: 0.35; }
+  100% { opacity: 0; }
+}
+
+.cz-steam-sway {
+  animation: cz-steam-sway var(--sd, 2.4s) steps(4, end) infinite;
+}
+
+@keyframes cz-steam-sway {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(1px); }
+  75% { transform: translateX(-1px); }
+}
+
+/* ---- Aksesibilitas: prefers-reduced-motion ---------------------------------------------------------------- */
+
+/* Semua gerak dimatikan; ruangan tetap tampil sebagai gambar diam (uap dibuat tampak samar). */
+@media (prefers-reduced-motion: reduce) {
+  .cozy *,
+  .cozy *::before,
+  .cozy *::after {
+    animation: none !important;
+  }
+  .cozy .cz-steam { opacity: 0.4; }
+  .cozy .cz-z { opacity: 0.6; }
+}
