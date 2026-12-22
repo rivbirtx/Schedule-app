@@ -8,77 +8,67 @@
  *   - Tidak ada JavaScript yang berjalan selama animasi.
  */
 
-/* ---- Panel & tumpukan layer ------------------------------------------------------------------ */
+/* ---- Penempatan di panel Today Schedule & tumpukan layer --------------------------------------- */
 
-.cozy-panel {
-  padding: 0;
-  overflow: hidden;
+/*
+ * Ruangan ada di dasar panel Today Schedule, di bawah garis timeline.
+ * >= 1200px panel berupa kolom flex, jadi margin-top: auto menempelkannya ke dasar panel
+ * (dan daftar agenda tetap mengisi sisa tinggi di dashboard satu layar).
+ */
+.agenda__room {
+  flex: none;
+  margin-top: 0.75rem;
 }
 
+@media (min-width: 1200px) {
+  .agenda__room {
+    margin-top: auto;
+    padding-top: 0.75rem;
+  }
+}
+
+/*
+ * Rasio wadah 162:100 = bagian tengah gambar (x 30-192 dari 220). Lebar mengikuti panel,
+ * tapi dibatasi supaya di layar lebar/tinggi pendek ruangan tidak menelan daftar agenda.
+ */
 .cozy {
+  --cozy-max-h: 13rem;
   position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9;
+  width: min(100%, calc(var(--cozy-max-h) * 1.62));
+  margin-inline: auto;
+  aspect-ratio: 162 / 100;
   overflow: hidden;
-  /*
-   * Warna isi untuk sisi kiri/kanan bila panel lebih lebar dari gambar (lihat @container di bawah).
-   * Garis pembaginya sengaja sama dengan baris dinding, meja, dan kolong meja di gambar.
-   */
-  background: linear-gradient(
-    #12112b 0,
-    #1c1b42 75%,
-    #b3733f 75%,
-    #b3733f 76%,
-    #8a5230 76%,
-    #8a5230 79%,
-    #5a3520 79%,
-    #5a3520 82%,
-    #0d0c1f 82%
-  );
-  container-type: size;
+  background: #12112b;
+  outline: 2px solid var(--color-blue, #2563eb);
+  outline-offset: -2px;
   contain: layout paint style;
   isolation: isolate;
   user-select: none;
 }
 
-/*
- * Mode dashboard satu layar (lihat layout.css): tinggi baris grafik dikunci 16rem, jadi ruangan
- * mengisi panel apa adanya (bukan memaksa rasio 16:9). Gambar dipotong tipis di atas/bawah (slice).
- */
-@media (min-width: 1200px) and (min-height: 700px) {
-  .cozy-panel { position: relative; }
-  .cozy {
-    position: absolute;
-    inset: 0;
-    width: auto;
-    height: auto;
-    aspect-ratio: auto;
-  }
+@media (max-height: 820px) {
+  .cozy { --cozy-max-h: 10rem; }
 }
 
-/* Semua layer menumpuk persis di atas satu sama lain dan tidak menangkap klik. */
+/* Dashboard satu layar di layar pendek (mis. 1280x720): panel agenda hanya ~416px, ruangan diperkecil. */
+@media (min-width: 1200px) and (min-height: 700px) and (max-height: 780px) {
+  .cozy { --cozy-max-h: 6.5rem; }
+}
+
+/*
+ * Semua layer menumpuk persis di atas satu sama lain dan tidak menangkap klik.
+ * Gambarnya 220 lebar; yang tampil hanya x 30-192, jadi layer dilebarkan 220/162 kali
+ * lalu digeser ke kiri sebesar 30/162 (semua layer memakai angka yang sama supaya tetap sejajar).
+ */
 .cozy__layer {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: -18.519%;
   display: block;
-  width: 100%;
+  width: 135.802%;
   height: 100%;
   overflow: hidden;
   pointer-events: none;
-}
-
-/*
- * Panel yang jauh lebih lebar daripada gambar (rasio gambar 220:100): gambar ditampilkan utuh di tengah,
- * bukan dipotong atas-bawah. Semua layer memakai aturan yang sama supaya tetap sejajar.
- */
-@container (min-aspect-ratio: 11 / 5) {
-  .cozy__layer {
-    inset: 0 auto 0 50%;
-    width: auto;
-    height: 100%;
-    aspect-ratio: 11 / 5;
-    transform: translateX(-50%);
-  }
 }
 
 /* ---- Layer 1: cahaya monitor di dinding -------------------------------------------------------- */
