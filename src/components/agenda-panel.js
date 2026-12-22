@@ -10,6 +10,10 @@ import { getAgendaForDate, isEventHappeningNow } from '../services/event-service
 import { getStatus } from '../data/constants.js';
 import { icon } from './icons.js';
 import { emptyState } from './empty-state.js';
+import { pixelCozyRoom } from './cozy-room.js';
+
+/** Animasi dekoratif "Pixel Cozy Room" di dasar panel (di bawah garis timeline). false = disembunyikan. */
+const SHOW_COZY_ROOM = true;
 
 function eventRow(event, ctx) {
   const now = isEventHappeningNow(event, ctx);
@@ -79,6 +83,8 @@ export function agendaPanel({ state, ui, ctx }) {
             actionLabel: 'Add Schedule',
             actionAttrs: `data-action="add-schedule" data-date="${date}"`,
           })}
+
+      ${SHOW_COZY_ROOM ? html`<div class="agenda__room">${pixelCozyRoom()}</div>` : ''}
     </section>
   `;
 }

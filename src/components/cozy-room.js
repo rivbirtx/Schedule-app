@@ -3,8 +3,8 @@
  * "Pixel Cozy Room": ruangan kerja pixel art yang bergerak sendiri (idle animation).
  * Komponen ini HANYA dekorasi: tidak membaca data task, progress, atau storage.
  *
- * Menggantikan tampilan panel "Progress Chart" di dashboard (lihat src/pages/dashboard.js).
- * Fungsi progressChart() di charts.js tetap ada dan bisa dipakai lagi.
+ * Dipasang di dasar panel "Today Schedule" (lihat src/components/agenda-panel.js), tepat di bawah
+ * garis timeline, mengisi ruang kosong di panel itu. Progress Chart di dashboard tidak diubah.
  *
  * Struktur: lima layer SVG yang ditumpuk (position: absolute) dengan viewBox yang sama,
  * sehingga semuanya selalu sejajar berapa pun ukuran panelnya. Setiap layer punya animasi sendiri:
@@ -15,9 +15,8 @@
  *   4. monitor : kucing garis cyan di layar monitor (kedip, telinga, ekspresi)
  *   5. steam   : uap kopi
  *
- * Gambar dibuat dari "pixel" (rect/path) di grid 220 x 100. Bagian tengah (x 35-185) adalah komposisi
- * utama; sisi kiri dan kanan hanya perpanjangan dinding & meja supaya panel yang lebih lebar
- * tetap terisi tanpa memotong objek penting.
+ * Gambar dibuat dari "pixel" (rect/path) di grid 220 x 100. Panel Today Schedule sempit, jadi yang
+ * ditampilkan hanya bagian tengah (x 30-192); pemotongannya dilakukan CSS (lihat cozy-room.css).
  *
  * Semua gerak memakai CSS animation (transform + opacity), tanpa library dan tanpa JavaScript saat berjalan.
  * Gaya & @keyframes ada di src/styles/cozy-room.css.
@@ -496,24 +495,25 @@ function frontLayer() {
       ${rect(40, 69, 11, 31, '#232a4d')}
       ${rect(40, 69, 1, 31, '#3a4380')}
       ${rect(41, 69, 9, 1, '#3a4380')}
-      <!-- kursi di bawah meja -->
-      ${rect(100, 83, 23, 1, '#2d3366')}
-      ${rect(98, 84, 27, 1, '#2d3366')}
-      ${rect(97, 85, 29, 15, '#1f2447')}
-      ${rect(97, 85, 1, 15, '#2d3366')}
-
       <!-- permukaan meja -->
       ${rect(0, 75, 220, 4, '#8a5230')}
       ${rect(0, 75, 220, 1, '#b3733f')}
       ${rect(0, 79, 220, 3, '#5a3520')}
+
+      <!-- kursi kosong di depan meja -->
+      ${rect(98, 80, 21, 1, '#3a4380')}
+      ${rect(96, 81, 25, 1, '#3a4380')}
+      ${rect(95, 82, 27, 18, '#1f2447')}
+      ${rect(95, 82, 1, 18, '#3a4380')}
+      ${rect(97, 83, 23, 1, '#2d3366')}
 
       <!-- perpanjangan kiri: tumpukan buku + sukulen -->
       ${rect(8, 71, 14, 4, '#2a7f8a')}
       ${rect(9, 67, 13, 4, '#9b2c3a')}
       ${rect(7, 63, 14, 4, '#c79a5a')}
       ${rect(8, 63, 12, 1, '#ffffff', 'opacity="0.15"')}
-      ${smallPlant(27, 64)}
-      ${rect(28, 71, 8, 4, '#c8794a')}
+      ${smallPlant(33, 64)}
+      ${rect(34, 71, 8, 4, '#c8794a')}
       <!-- perpanjangan kanan: konsol retro -->
       ${rect(193, 69, 16, 6, '#3a3a52')}
       ${rect(193, 69, 16, 1, '#5a5a78')}
@@ -675,19 +675,16 @@ function steamLayer() {
 // ---- Komponen publik ------------------------------------------------------------------------------------------
 
 /**
- * Panel pengganti Progress Chart. Memakai kelas panel yang sama (px-panel stats-card)
- * supaya posisi dan ukuran di grid dashboard tidak berubah.
+ * Ruangan dekoratif. Lebar mengikuti wadahnya, tinggi mengikuti rasio gambar.
  */
 export function pixelCozyRoom() {
   return html`
-    <section class="px-panel stats-card cozy-panel" aria-label="Decorative pixel art room">
-      <div class="cozy" role="img" aria-label="Pixel art room at night: rain falls outside the window, a cat idles on the monitor, coffee steams in a mug, a desk lamp glows, and a calico cat sleeps on the desk.">
-        ${raw(backLayer())}
-        ${raw(windowLayer())}
-        ${raw(frontLayer())}
-        ${raw(monitorLayer())}
-        ${raw(steamLayer())}
-      </div>
-    </section>
+    <div class="cozy" role="img" aria-label="Pixel art room at night: rain falls outside the window, a cat idles on the monitor, coffee steams in a mug, and a calico cat sleeps on the desk.">
+      ${raw(backLayer())}
+      ${raw(windowLayer())}
+      ${raw(frontLayer())}
+      ${raw(monitorLayer())}
+      ${raw(steamLayer())}
+    </div>
   `;
 }
