@@ -16,8 +16,9 @@ test('markup deterministik (render ulang menghasilkan HTML yang sama)', () => {
   assert.equal(pixelCozyRoom().toString(), pixelCozyRoom().toString());
 });
 
-test('dekoratif: ada label aksesibilitas dan tidak memakai data task', () => {
+test('dekoratif: ada label aksesibilitas, bukan panel, dan tidak memakai data task', () => {
   const out = pixelCozyRoom().toString();
   assert.ok(out.includes('role="img"'));
   assert.ok(out.includes('aria-hidden="true"'));
+  assert.ok(!out.includes('px-panel'), 'ruangan dipasang di dalam panel agenda, bukan panel sendiri');
 });
