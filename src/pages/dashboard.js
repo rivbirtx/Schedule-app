@@ -6,13 +6,6 @@ import { agendaPanel } from '../components/agenda-panel.js';
 import { notesShelf } from '../components/notes-shelf.js';
 import { taskList } from '../components/task-list.js';
 import { statusDonut, progressChart } from '../components/charts.js';
-import { pixelCozyRoom } from '../components/cozy-room.js';
-
-/**
- * Panel di sebelah kanan donut: true = animasi "Pixel Cozy Room", false = Progress Chart lama.
- * Fitur Progress Chart tidak dihapus (charts.js dan task-service.getActivitySeries tetap utuh).
- */
-const SHOW_COZY_ROOM = true;
  
 export function renderDashboard({ state, ui, ctx }) {
   const stats = computeTaskStats(state.tasks);
@@ -32,7 +25,7 @@ export function renderDashboard({ state, ui, ctx }) {
       </div>
       <div class="dash__charts">
         ${statusDonut(stats)}
-        ${SHOW_COZY_ROOM ? pixelCozyRoom() : progressChart(series, CHART_RANGE)}
+        ${progressChart(series, CHART_RANGE)}
       </div>
     </div>
   `;
