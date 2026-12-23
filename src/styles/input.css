@@ -8,7 +8,8 @@
  *   4. layout.css     -> kerangka halaman (area halaman, grid dashboard)
  *   5. components.css -> komponen arcade (panel, tombol, badge, daftar tugas, kalender, agenda, grafik, modal, ...)
  *   6. utilities.css  -> helper kecil (tone-*, visually-hidden, animasi)
- *   7. cozy-room.css  -> animasi "Pixel Cozy Room" (pengganti tampilan Progress Chart di dashboard)
+ *   7. cozy-room.css  -> animasi "Pixel Cozy Room" (di dalam panel Today Schedule)
+ *   8. timer.css      -> panel TIMER (Pomodoro) bertema pixel + animasinya
  *
  * `layer(...)` menaruh CSS kita di layer Tailwind yang sesuai. Akibatnya class utility
  * Tailwind (mis. `hidden`, `md:flex`) SELALU menang atas class komponen kita saat bentrok,
@@ -21,3 +22,4 @@
 @import "./components.css" layer(components);
 @import "./utilities.css" layer(components);
 @import "./cozy-room.css" layer(components);
+@import "./timer.css" layer(components);
