@@ -31,6 +31,7 @@ import { bindTaskActions } from './features/tasks/task-actions.js';
 import { bindCalendarActions } from './features/calendar/calendar-actions.js';
 import { bindNotesActions } from './features/notes/notes-actions.js';
 import { bindScheduleActions } from './features/schedule/schedule-actions.js';
+import { bindTimerActions } from './features/timer/timer-actions.js';
 
 const pageElement = document.getElementById('page');
 
@@ -59,6 +60,7 @@ function start() {
   bindCalendarActions(document.body);
   bindNotesActions(document.body);
   bindScheduleActions(document.body);
+  bindTimerActions(document.body);
 
   subscribe(renderApp);
   renderApp();
