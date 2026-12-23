@@ -1,61 +1,18 @@
 /**
  * task-list.js
- * Panel "ALL TASKS" di dashboard: daftar semua tugas dengan pencarian, filter (status, kategori)
- * dan pengurutan (deadline, tanggal dibuat). Klik baris mana pun untuk membuka form edit.
- *
- * Filter disimpan di `ui.taskFilters` (app-state), diterapkan oleh task-service.filterAndSortTasks.
+ * Panel "ALL TASKS" di dashboard: daftar semua tugas, diurutkan berdasarkan deadline
+ * (task-service.sortTasks). Klik baris mana pun untuk membuka form edit.
  */
 import { html } from '../utils/dom-utils.js';
 import { formatShortDate } from '../utils/date-utils.js';
-import { STATUSES, CATEGORIES, TASK_SORTS, getCategory } from '../data/constants.js';
-import { filterAndSortTasks, isOverdue, getChecklistProgress } from '../services/task-service.js';
+import { getCategory } from '../data/constants.js';
+import { sortTasks, isOverdue, getChecklistProgress } from '../services/task-service.js';
 import { emptyState } from './empty-state.js';
 import { icon } from './icons.js';
 
 function categoryBadge(categoryId) {
   const category = getCategory(categoryId);
   return html`<span class="px-badge tone-${category.color}">${category.id}</span>`;
-}
-
-const DIRECTION_LABELS = {
-  due: { asc: 'Soonest first', desc: 'Latest first' },
-  created: { asc: 'Oldest first', desc: 'Newest first' },
-};
-
-function selectOptions(items, value, allLabel) {
-  return html`
-    <option value="all" ${value === 'all' ? 'selected' : ''}>${allLabel}</option>
-    ${items.map((item) => html`<option value="${item.id}" ${item.id === value ? 'selected' : ''}>${item.label ?? item.id}</option>`)}
-  `;
-}
-
-function filterBar(filters, hasActiveFilters) {
-  const directionLabel = DIRECTION_LABELS[filters.sort]?.[filters.direction] ?? DIRECTION_LABELS.due.asc;
-  return html`
-    <div class="filters" role="search" aria-label="Filter tasks">
-      <label class="search-box">
-        <span class="visually-hidden">Search tasks</span>
-        ${icon('search', { size: 14 })}
-        <input class="px-input search-box__input" type="search" placeholder="Search tasks..." value="${filters.query}" data-filter="query" data-focus-id="filter-query" autocomplete="off" />
-      </label>
-      <fieldset class="filter-group">
-        <legend class="filter-group__title font-pixel">FILTER</legend>
-        <select class="px-input px-select" aria-label="Filter by status" data-filter="status" data-focus-id="filter-status">
-          ${selectOptions(STATUSES, filters.status, 'All Status')}
-        </select>
-        <select class="px-input px-select" aria-label="Filter by category" data-filter="category" data-focus-id="filter-category">
-          ${selectOptions(CATEGORIES, filters.category, 'All Categories')}
-        </select>
-        <select class="px-input px-select" aria-label="Sort by" data-filter="sort" data-focus-id="filter-sort">
-          ${TASK_SORTS.map((sort) => html`<option value="${sort.id}" ${sort.id === filters.sort ? 'selected' : ''}>${sort.label}</option>`)}
-        </select>
-        <button type="button" class="px-btn px-btn--ghost px-btn--sm filters__dir" data-action="toggle-sort-dir" data-focus-id="filter-dir" title="${directionLabel}" aria-label="Sort direction: ${directionLabel}. Activate to reverse.">
-          ${icon(filters.direction === 'asc' ? 'arrow-up' : 'arrow-down', { size: 12 })} <span class="filters__dir-label">${directionLabel}</span>
-        </button>
-        ${hasActiveFilters ? html`<button type="button" class="px-btn px-btn--ghost px-btn--sm" data-action="clear-filters">${icon('x', { size: 10 })} Clear</button>` : ''}
-      </fieldset>
-    </div>
-  `;
 }
 
 /** Chip progres "2/5" + bar mini. Klik untuk membuka/menutup daftar subtask. */
@@ -104,24 +61,16 @@ function taskRow(task, todayKey, openChecklists) {
 }
 
 export function taskList({ state, ui, ctx }) {
-  const filters = ui.taskFilters;
-  const hasActiveFilters = Boolean(filters.query.trim()) || filters.status !== 'all' || filters.category !== 'all';
-  const tasks = filterAndSortTasks(state.tasks, filters);
-
-  const empty = state.tasks.length === 0
-    ? emptyState({ title: 'NO TASKS YET', message: 'Use the + button in Today Schedule to add your first schedule.', icon: 'tasks' })
-    : emptyState({ title: 'NO MATCHES', message: 'No task matches the current search or filters.', icon: 'search', actionLabel: 'Clear filters', actionAttrs: 'data-action="clear-filters"' });
+  const tasks = sortTasks(state.tasks);
 
   return html`
     <section class="px-panel tasks-panel" aria-labelledby="tasks-title">
       <header class="px-panel__head">
         <h2 class="px-panel__title font-pixel" id="tasks-title">${icon('tasks', { size: 16, className: 'text-yellow' })} ALL TASKS</h2>
       </header>
-      ${filterBar(filters, hasActiveFilters)}
-      <p class="tasks-panel__count" role="status" aria-live="polite">Showing ${tasks.length} of ${state.tasks.length} ${state.tasks.length === 1 ? 'task' : 'tasks'}</p>
       ${tasks.length
         ? html`<ul class="task-list">${tasks.map((task) => taskRow(task, ctx.todayKey, ui.openChecklists))}</ul>`
-        : empty}
+        : emptyState({ title: 'NO TASKS YET', message: 'Use the + button in Today Schedule to add your first schedule.', icon: 'tasks' })}
     </section>
   `;
 }
