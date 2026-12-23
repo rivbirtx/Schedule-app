@@ -142,6 +142,20 @@ export function sortTasks(tasks) {
 }
 
 /**
+ * Pencarian untuk daftar All Tasks: cocok bila kata kunci ada di judul, deskripsi, kategori,
+ * atau judul subtask (huruf besar/kecil diabaikan). Kata kunci kosong -> semua tugas.
+ */
+export function searchTasks(tasks, query) {
+  const needle = String(query ?? '').trim().toLowerCase();
+  if (!needle) return tasks;
+  return tasks.filter((task) =>
+    task.title.toLowerCase().includes(needle) ||
+    task.description.toLowerCase().includes(needle) ||
+    task.category.toLowerCase().includes(needle) ||
+    (task.subtasks ?? []).some((sub) => sub.title.toLowerCase().includes(needle)));
+}
+
+/**
  * Statistik dasar untuk grafik di dashboard.
  * pending = to do + review (belum dikerjakan / menunggu tinjauan).
  */
