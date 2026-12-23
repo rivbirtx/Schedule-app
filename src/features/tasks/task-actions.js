@@ -1,13 +1,13 @@
 /**
  * task-actions.js
  * Menghubungkan klik/ubah pada elemen bertanda data-action ke tindakan tugas:
- * edit, centang selesai, dan checklist (subtask). (Tambah tugas: features/schedule.)
+ * edit, centang selesai, checklist (subtask), dan pencarian All Tasks. (Tambah tugas: features/schedule.)
  *
  * Pola event delegation: SATU listener di `root` untuk semua elemen yang cocok, termasuk
  * yang dirender ulang kemudian. Dipasang sekali dari main.js (tidak menumpuk).
  */
 import { delegate } from '../../utils/dom-utils.js';
-import { toggleTaskDone, toggleSubtask, toggleChecklistOpen } from '../../state/app-state.js';
+import { toggleTaskDone, toggleSubtask, toggleChecklistOpen, setTaskSearch } from '../../state/app-state.js';
 import { openScheduleModal } from '../../components/schedule-modal.js';
 
 export function bindTaskActions(root) {
@@ -33,5 +33,10 @@ export function bindTaskActions(root) {
   // Checkbox di daftar tugas: centang = selesai, hapus centang = kembali ke To Do
   delegate(root, 'change', '[data-action="toggle-done"]', (_event, element) => {
     toggleTaskDone(element.dataset.id);
+  });
+
+  // Pencarian All Tasks: daftar disaring setiap kali teks berubah
+  delegate(root, 'input', 'input[data-task-search]', (_event, element) => {
+    setTaskSearch(element.value);
   });
 }
