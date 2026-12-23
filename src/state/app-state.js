@@ -4,7 +4,7 @@
  *
  * Ada dua jenis state:
  *   1. DATA (disimpan ke LocalStorage): tasks, events.
- *   2. UI   (hanya di memori)         : filter daftar tugas, view kalender, tanggal agenda.
+ *   2. UI   (hanya di memori)         : view kalender, tanggal agenda.
  *
  * Alur setiap perubahan data:
  *   komponen/feature memanggil action (mis. addTask)
@@ -16,7 +16,7 @@
  * sehingga tidak ada ketergantungan melingkar dengan lapisan tampilan.
  */
 
-import { STORAGE_KEY, TASK_SORTS } from '../data/constants.js';
+import { STORAGE_KEY } from '../data/constants.js';
 import { createEmptyState } from '../data/empty-state.js';
 import { createTimeContext } from '../utils/date-utils.js';
 import { loadState, saveState } from '../services/storage-service.js';
@@ -40,7 +40,6 @@ function createInitialUi(todayKey) {
   return {
     agendaDate: todayKey, // tanggal di panel Today Schedule
     calendar: { view: 'month', date: todayKey, selected: todayKey },
-    taskFilters: { query: '', status: 'all', category: 'all', sort: 'due', direction: 'asc' },
     openChecklists: [], // id tugas yang checklist-nya sedang dibuka di daftar
   };
 }
@@ -206,24 +205,6 @@ export function setAgendaDate(dateKey) {
 /** `patch` boleh berisi view, date, selected. */
 export function setCalendar(patch) {
   ui = { ...ui, calendar: { ...ui.calendar, ...patch } };
-  notify();
-}
-
-/**
- * Ubah filter daftar All Tasks. Jika `sort` diganti tanpa `direction`,
- * arah pengurutan kembali ke bawaan jenis pengurutan itu.
- */
-export function setTaskFilters(patch) {
-  const next = { ...ui.taskFilters, ...patch };
-  if (patch.sort && !patch.direction) {
-    next.direction = TASK_SORTS.find((item) => item.id === patch.sort)?.defaultDirection ?? 'asc';
-  }
-  ui = { ...ui, taskFilters: next };
-  notify();
-}
-
-export function resetTaskFilters() {
-  ui = { ...ui, taskFilters: createInitialUi(ui.agendaDate).taskFilters };
   notify();
 }
 
