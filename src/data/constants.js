@@ -10,7 +10,7 @@ export const STORAGE_KEY = 'pixelschedule.v1';
 export const BACKUP_KEY = 'pixelschedule.v1.backup';
 export const SCHEMA_VERSION = 1;
 
-// ---- Status tugas (urutan = urutan tampil di filter & grafik) ---------------------------------
+// ---- Status tugas (urutan = urutan tampil di grafik) ---------------------------------
 // `color` adalah nama warna design token (lihat src/styles/tokens.css).
 export const STATUSES = [
   { id: 'todo', label: 'TO DO', color: 'blue' },
@@ -40,12 +40,6 @@ export const EVENT_COLORS = ['blue', 'pink', 'yellow', 'purple', 'green', 'cyan'
 export const CALENDAR_VIEWS = [
   { id: 'month', label: 'Month' },
   { id: 'week', label: 'Week' },
-];
-
-// direction bawaan tiap jenis pengurutan: due = terdekat dulu, created = terbaru dulu
-export const TASK_SORTS = [
-  { id: 'due', label: 'Due Date', defaultDirection: 'asc' },
-  { id: 'created', label: 'Created', defaultDirection: 'desc' },
 ];
 
 // Grafik Progress di dashboard selalu menampilkan 7 hari terakhir.
