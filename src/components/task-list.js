@@ -1,12 +1,12 @@
 /**
  * task-list.js
- * Panel "ALL TASKS" di dashboard: daftar semua tugas, diurutkan berdasarkan deadline
- * (task-service.sortTasks). Klik baris mana pun untuk membuka form edit.
+ * Panel "ALL TASKS" di dashboard: daftar semua tugas, dengan kotak pencarian (task-service.searchTasks)
+ * dan diurutkan berdasarkan deadline terdekat (task-service.sortTasks). Klik baris mana pun untuk membuka form edit.
  */
 import { html } from '../utils/dom-utils.js';
 import { formatShortDate } from '../utils/date-utils.js';
 import { getCategory } from '../data/constants.js';
-import { sortTasks, isOverdue, getChecklistProgress } from '../services/task-service.js';
+import { sortTasks, searchTasks, isOverdue, getChecklistProgress } from '../services/task-service.js';
 import { emptyState } from './empty-state.js';
 import { icon } from './icons.js';
 
@@ -61,16 +61,24 @@ function taskRow(task, todayKey, openChecklists) {
 }
 
 export function taskList({ state, ui, ctx }) {
-  const tasks = sortTasks(state.tasks);
+  const query = ui.taskSearch ?? '';
+  const tasks = searchTasks(sortTasks(state.tasks), query);
+
+  const empty = state.tasks.length === 0
+    ? emptyState({ title: 'NO TASKS YET', message: 'Use the + button in Today Schedule to add your first schedule.', icon: 'tasks' })
+    : emptyState({ title: 'NO MATCHES', message: 'No task matches your search.', icon: 'search' });
 
   return html`
     <section class="px-panel tasks-panel" aria-labelledby="tasks-title">
       <header class="px-panel__head">
         <h2 class="px-panel__title font-pixel" id="tasks-title">${icon('tasks', { size: 16, className: 'text-yellow' })} ALL TASKS</h2>
       </header>
-      ${tasks.length
-        ? html`<ul class="task-list">${tasks.map((task) => taskRow(task, ctx.todayKey, ui.openChecklists))}</ul>`
-        : emptyState({ title: 'NO TASKS YET', message: 'Use the + button in Today Schedule to add your first schedule.', icon: 'tasks' })}
+      <label class="search-box" role="search">
+        <span class="visually-hidden">Search tasks</span>
+        ${icon('search', { size: 14 })}
+        <input class="px-input search-box__input" type="search" placeholder="Search tasks..." value="${query}" data-task-search data-focus-id="task-search" autocomplete="off" />
+      </label>
+      ${tasks.length ? html`<ul class="task-list">${tasks.map((task) => taskRow(task, ctx.todayKey, ui.openChecklists))}</ul>` : empty}
     </section>
   `;
 }
