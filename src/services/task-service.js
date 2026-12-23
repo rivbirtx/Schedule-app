@@ -1,6 +1,6 @@
 /**
  * task-service.js
- * SATU-SATUNYA tempat aturan bisnis tugas (CRUD, centang selesai, filter, statistik).
+ * SATU-SATUNYA tempat aturan bisnis tugas (CRUD, centang selesai, urutan, statistik).
  *
  * Pola: setiap fungsi "mutasi" menerima `state` lalu mengembalikan state BARU (state lama tidak
  * diubah). Hasilnya selalu berbentuk:
@@ -11,7 +11,7 @@
  * Daftar tugas, grafik, agenda, dan kalender SEMUA membaca `state.tasks` yang sama.
  */
 
-import { TASK_SORTS, STATUSES } from '../data/constants.js';
+import { STATUSES } from '../data/constants.js';
 import { validateTaskInput } from '../utils/validation.js';
 import { generateId } from '../utils/id-generator.js';
 import { compareDateKeys, addDays, isoToDateKey } from '../utils/date-utils.js';
@@ -127,37 +127,17 @@ export function toggleTaskDone(state, taskId, ctx) {
 // ---------------------------------------------------------------------------
 
 /**
- * Filter + urutkan untuk daftar All Tasks.
+ * Urutan tetap daftar All Tasks: deadline terdekat dulu; tugas tanpa deadline di bawah.
+ * Deadline yang sama diurutkan dari yang dibuat lebih dulu, lalu menurut judul.
  * @param {Object[]} tasks
- * @param {{query?:string, status?:string, category?:string, sort?:string, direction?:'asc'|'desc'}} options
  */
-export function filterAndSortTasks(tasks, options = {}) {
-  const { query = '', status = 'all', category = 'all', sort = 'due', direction } = options;
-  const needle = query.trim().toLowerCase();
-  const dir = direction ?? TASK_SORTS.find((item) => item.id === sort)?.defaultDirection ?? 'asc';
-
-  const matches = tasks.filter(
-    (task) =>
-      (status === 'all' || task.status === status) &&
-      (category === 'all' || task.category === category) &&
-      (!needle ||
-        task.title.toLowerCase().includes(needle) ||
-        task.description.toLowerCase().includes(needle) ||
-        task.category.toLowerCase().includes(needle)),
-  );
-
-  const sign = dir === 'asc' ? 1 : -1;
+export function sortTasks(tasks) {
   const tieBreak = (a, b) => compareDateKeys(a.createdAt, b.createdAt) || a.title.localeCompare(b.title);
-
-  return [...matches].sort((a, b) => {
-    if (sort === 'due') {
-      // Tugas tanpa deadline selalu di bawah, apa pun arah pengurutannya.
-      if (!a.dueDate && !b.dueDate) return tieBreak(a, b);
-      if (!a.dueDate) return 1;
-      if (!b.dueDate) return -1;
-      return sign * compareDateKeys(a.dueDate, b.dueDate) || tieBreak(a, b);
-    }
-    return sign * compareDateKeys(a.createdAt, b.createdAt) || a.title.localeCompare(b.title);
+  return [...tasks].sort((a, b) => {
+    if (!a.dueDate && !b.dueDate) return tieBreak(a, b);
+    if (!a.dueDate) return 1;
+    if (!b.dueDate) return -1;
+    return compareDateKeys(a.dueDate, b.dueDate) || tieBreak(a, b);
   });
 }
 
