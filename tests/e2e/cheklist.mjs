@@ -39,11 +39,10 @@ async function scenario(name, fn, viewport = { width: 1440, height: 900 }) {
 const stored = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
 const taskByTitle = async (page, title) => (await stored(page)).tasks.find((t) => t.title === title);
 
-/** Buat tugas lewat alur Add Schedule -> Task, dengan subtask. */
+/** Buat tugas lewat Add Schedule (tanpa jam = Task), dengan subtask. */
 async function addTask(page, title, subtasks = []) {
   await page.locator('[data-action="add-schedule"][data-focus-id="add-schedule-main"]').click();
-  await page.locator('[data-schedule-type="task"]').click();
-  await page.fill('#task-title', title);
+  await page.fill('#schedule-title', title);
   for (const sub of subtasks) {
     await page.locator('[data-modal-action="add-subtask"]').click();
     await page.locator('[data-sub-title]').last().fill(sub);
@@ -136,7 +135,7 @@ await scenario('form edit: subtask yang dicentang di daftar terlihat tercentang,
   await chip(page, 'Belajar Python').click();
   await row(page, 'Belajar Python').locator('.task-row__checklist input[type=checkbox]').first().check();
   await row(page, 'Belajar Python').locator('[data-action="edit-task"]').click();
-  await page.waitForSelector('#task-modal-title');
+  await page.waitForSelector('#schedule-modal-title');
   assert.deepEqual(await page.locator('[data-sub-done]').evaluateAll((els) => els.map((e) => e.checked)), [true, false]);
   await page.locator('[data-sub-done]').nth(1).check(); // lengkapi lewat formulir
   await page.getByRole('button', { name: 'Save' }).click();
