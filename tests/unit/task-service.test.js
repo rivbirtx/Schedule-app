@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createEmptyState } from '../../src/data/empty-state.js';
 import {
   createTask, updateTask, deleteTask, toggleTaskDone,
-  sortTasks, computeTaskStats, isOverdue,
+  sortTasks, searchTasks, computeTaskStats, isOverdue,
 } from '../../src/services/task-service.js';
 import { makeCtx, validTaskInput } from './helpers.js';
 
@@ -110,4 +110,19 @@ test('getActivitySeries menghitung tugas dibuat & selesai per hari', async () =>
   assert.equal(series[6].created, 2);
   assert.equal(series[6].completed, 1);
   assert.equal(series[0].created + series[0].completed, 0);
+});
+
+test('searchTasks: cocok di judul, deskripsi, kategori, dan subtask; huruf besar/kecil diabaikan', () => {
+  const { state } = stateWith(
+    { title: 'Desain Login', category: 'UI/UX', description: 'pixel art' },
+    { title: 'Bug upload', category: 'Backend', subtasks: [{ title: 'cek server', done: false }] },
+    { title: 'Laporan', category: 'Document' },
+  );
+  const titles = (q) => searchTasks(state.tasks, q).map((t) => t.title);
+  assert.deepEqual(titles('LOGIN'), ['Desain Login']);
+  assert.deepEqual(titles('pixel'), ['Desain Login']);
+  assert.deepEqual(titles('backend'), ['Bug upload']);
+  assert.deepEqual(titles('server'), ['Bug upload']);
+  assert.equal(titles('  ').length, 3);       // kosong -> semua
+  assert.equal(titles('zzz').length, 0);
 });
