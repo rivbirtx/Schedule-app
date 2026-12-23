@@ -324,33 +324,9 @@
 .modal__foot-left { margin-right: auto; }
 .confirm__message { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
 
-/* ---- Add Schedule: pilihan jenis aktivitas (Task / Event) ---- */
-.type-picker__hint { margin: 0 0 0.75rem; color: var(--color-muted); font-size: 0.8125rem; }
-.type-picker { display: grid; gap: 0.75rem; }
-.type-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-  width: 100%;
-  padding: 0.85rem 0.9rem;
-  text-align: left;
-  color: var(--color-ink);
-  background: var(--color-surface-2);
-  border: var(--border-width) solid var(--color-line);
-  box-shadow: var(--shadow-pixel-sm);
-  cursor: pointer;
-}
-.type-card:hover { background: var(--color-surface-3); border-color: var(--color-cyan); }
-.type-card:focus-visible { outline: 3px solid var(--color-yellow); outline-offset: 2px; }
-.type-card:active { transform: translate(2px, 2px); box-shadow: none; }
-.type-card__icon { flex: none; color: var(--color-cyan); padding-top: 0.1rem; }
-.type-card__text { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-.type-card__label { font-size: 0.7rem; color: var(--color-yellow); }
-.type-card__desc { font-size: 0.875rem; line-height: 1.4; }
-.type-card__examples { font-size: 0.75rem; line-height: 1.4; color: var(--color-muted); overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: reduce) {
-  .type-card:active { transform: none; }
-}
+/* ---- Add Schedule: satu form untuk Task & Event; kolom khusus satu jenis disembunyikan otomatis ---- */
+.schedule-form[data-kind="event"] [data-for="task"],
+.schedule-form[data-kind="task"] [data-for="event"] { display: none; }
 
 @media (max-width: 639.98px) {
   .modal { max-width: none; max-height: 94vh; border-bottom-width: 0; }
@@ -381,27 +357,6 @@
 /* =============================================================================
    DAFTAR TUGAS (halaman Tasks)
    ============================================================================= */
- 
-.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.filters .px-select { width: auto; min-width: 8.5rem; }
-.filter-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 0.6rem;
-  background: var(--color-surface-2);
-  border: var(--border-width) solid var(--color-line);
-}
-.filter-group__title { padding: 0 0.4rem; font-size: 0.5rem; color: var(--color-yellow); }
-.filter-group .px-select { flex: 1 1 7rem; min-width: 0; }
-.search-box { position: relative; flex: 1 1 14rem; display: flex; align-items: center; color: var(--color-muted); }
-.search-box .pixel-icon { position: absolute; left: 0.7rem; pointer-events: none; }
-.search-box__input { padding-left: 2.1rem; }
-.tasks-panel__count { margin: 0; color: var(--color-muted); font-size: 0.75rem; }
  
 .task-list { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 .task-row {
