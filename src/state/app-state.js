@@ -40,6 +40,7 @@ function createInitialUi(todayKey) {
   return {
     agendaDate: todayKey, // tanggal di panel Today Schedule
     calendar: { view: 'month', date: todayKey, selected: todayKey },
+    taskSearch: '', // kata kunci pencarian di panel All Tasks
     openChecklists: [], // id tugas yang checklist-nya sedang dibuka di daftar
   };
 }
@@ -199,6 +200,12 @@ export const removeNote = (noteId) => commit(noteService.deleteNote(state, noteI
 
 export function setAgendaDate(dateKey) {
   ui = { ...ui, agendaDate: dateKey };
+  notify();
+}
+
+/** Kata kunci pencarian All Tasks (hanya di memori). */
+export function setTaskSearch(query) {
+  ui = { ...ui, taskSearch: String(query ?? '') };
   notify();
 }
 
