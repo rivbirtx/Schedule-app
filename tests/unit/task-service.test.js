@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createEmptyState } from '../../src/data/empty-state.js';
 import {
   createTask, updateTask, deleteTask, toggleTaskDone,
-  filterAndSortTasks, computeTaskStats, isOverdue,
+  sortTasks, computeTaskStats, isOverdue,
 } from '../../src/services/task-service.js';
 import { makeCtx, validTaskInput } from './helpers.js';
 
@@ -67,31 +67,15 @@ test('toggleTaskDone bolak-balik done <-> todo', () => {
   assert.equal(toggleTaskDone(done.state, ids[0], ctx).state.tasks[0].status, 'todo');
 });
 
-test('filterAndSortTasks: pencarian, status, kategori', () => {
+test('sortTasks: deadline terdekat dulu, tanpa deadline selalu terakhir, input tidak diubah', () => {
   const { state } = stateWith(
-    { title: 'Desain Login', status: 'todo', priority: 'high', category: 'UI/UX', description: 'pixel art' },
-    { title: 'Bug upload', status: 'review', priority: 'low', category: 'Backend' },
-    { title: 'Laporan', status: 'done', priority: 'medium', category: 'Document' },
+    { title: 'late', dueDate: '2026-11-01' },
+    { title: 'none', dueDate: '' },
+    { title: 'soon', dueDate: '2026-10-23' },
   );
-  const tasks = state.tasks;
-  assert.deepEqual(filterAndSortTasks(tasks, { query: 'LOGIN' }).map((t) => t.title), ['Desain Login']);
-  assert.deepEqual(filterAndSortTasks(tasks, { query: 'pixel' }).length, 1); // cari di deskripsi
-  assert.deepEqual(filterAndSortTasks(tasks, { query: 'backend' }).length, 1); // cari di kategori
-  assert.equal(filterAndSortTasks(tasks, { status: 'done' }).length, 1);
-  assert.equal(filterAndSortTasks(tasks, { category: 'Document' }).length, 1);
-  assert.equal(filterAndSortTasks(tasks, { status: 'done', category: 'UI/UX' }).length, 0);
-  assert.equal(filterAndSortTasks(tasks, {}).length, 3);
-});
-
-test('filterAndSortTasks: urut deadline (tanpa deadline selalu terakhir) dan created', () => {
-  const { state } = stateWith(
-    { title: 'late', dueDate: '2026-11-01', priority: 'low' },
-    { title: 'none', dueDate: '', priority: 'high' },
-    { title: 'soon', dueDate: '2026-10-23', priority: 'medium' },
-  );
-  const titles = (opts) => filterAndSortTasks(state.tasks, opts).map((t) => t.title);
-  assert.deepEqual(titles({ sort: 'due', direction: 'asc' }), ['soon', 'late', 'none']);
-  assert.deepEqual(titles({ sort: 'due', direction: 'desc' }), ['late', 'soon', 'none']);
+  const before = state.tasks.map((t) => t.title);
+  assert.deepEqual(sortTasks(state.tasks).map((t) => t.title), ['soon', 'late', 'none']);
+  assert.deepEqual(state.tasks.map((t) => t.title), before);
 });
 
 test('computeTaskStats dihitung dari data', () => {

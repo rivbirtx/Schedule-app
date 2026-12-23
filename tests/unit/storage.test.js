@@ -127,16 +127,6 @@ test('action gagal (input salah) tidak mengubah state dan tidak memanggil subscr
   assert.equal(calls, 0);
 });
 
-test('setTaskFilters: ganti sort mengembalikan arah bawaan', () => {
-  app.initApp(new MemoryStorage());
-  app.setTaskFilters({ sort: 'created' });
-  assert.equal(app.getUi().taskFilters.direction, 'desc');
-  app.setTaskFilters({ direction: 'asc' });
-  assert.equal(app.getUi().taskFilters.direction, 'asc');
-  app.setTaskFilters({ sort: 'due' });
-  assert.equal(app.getUi().taskFilters.direction, 'asc');
-});
-
 test('storage penuh memicu notice error sekali', () => {
   const storage = new MemoryStorage();
   app.initApp(storage);
