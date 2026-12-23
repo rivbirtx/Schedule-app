@@ -1,0 +1,210 @@
+/*
+ * timer.css - Panel TIMER (Pomodoro) bertema pixel/arcade.
+ * Memakai token yang sama dengan komponen lain (panel biru, garis slate, aksen kuning, font pixel).
+ *
+ * Warna mode lewat variabel --tone:  FOCUS = cyan, SHORT = hijau, LONG = ungu.
+ * JS (features/timer) hanya mengubah atribut data-status / data-mode / data-urgent dan variabel
+ * --rem (sisa pasir atas 0..1), --done (pasir bawah 0..1), --seg (segmen bar 0..20).
+ * Semua animasi hanya memakai transform/opacity (kecuali kedipan warna teks) dan mati total
+ * bila pengguna memilih "reduce motion".
+ */
+
+.timer {
+  --tone: var(--color-cyan);
+  --rem: 1;
+  --done: 0;
+  --seg: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.timer[data-mode="short"] { --tone: var(--color-green); }
+.timer[data-mode="long"] { --tone: var(--color-purple); }
+
+.timer .px-panel__head { margin-bottom: 0; gap: 0.5rem; }
+
+/* kilau tepi panel: berdenyut saat jalan, kuning saat selesai */
+.timer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--tone);
+  opacity: 0;
+}
+.timer[data-status="running"]::before { animation: tm-pulse 2s steps(4, end) infinite; }
+.timer[data-status="done"]::before { box-shadow: inset 0 0 0 2px var(--color-yellow); animation: px-blink 0.6s steps(2, end) infinite; opacity: 1; }
+
+/* ---- header: bintang sesi + tombol suara ---- */
+.timer__stars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--color-line);
+}
+.timer__star { display: inline-flex; }
+.timer__star.is-on { color: var(--color-yellow); }
+.timer[data-status="done"] .timer__star.is-on:last-of-type { animation: px-bob 0.5s steps(2, end) infinite; }
+.timer__count {
+  margin-left: 0.3rem;
+  font-family: var(--font-pixel);
+  font-size: 0.5625rem;
+  color: var(--color-muted);
+}
+.timer__mute { width: 1.9rem; height: 1.9rem; }
+.timer__mute .timer__cross { display: none; }
+.timer__mute[aria-pressed="true"] .timer__wave { display: none; }
+.timer__mute[aria-pressed="true"] .timer__cross { display: inline; }
+.timer__mute[aria-pressed="true"] { color: var(--color-muted); }
+
+/* ---- pilihan mode ---- */
+.timer__modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
+.timer__mode {
+  padding: 0.4rem 0.2rem;
+  background: var(--color-surface-2);
+  border: var(--border-width) solid var(--color-line);
+  color: var(--color-muted);
+  font-family: var(--font-pixel);
+  font-size: 0.5625rem;
+  line-height: 1;
+  transition: transform 60ms steps(2);
+}
+.timer__mode:hover { border-color: var(--color-cyan); color: var(--color-ink); }
+.timer__mode:active { transform: translateY(1px); }
+.timer__mode[aria-pressed="true"] {
+  background: var(--color-surface-3);
+  border-color: var(--tone);
+  color: var(--tone);
+  box-shadow: inset 0 -3px 0 var(--tone);
+}
+
+/* ---- layar: jam pasir + angka ---- */
+.timer__face {
+  position: relative;
+  flex: 1;
+  min-height: 3.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.35rem 0.6rem;
+  background: var(--color-surface-2);
+  border: var(--border-width) solid var(--color-line);
+  overflow: hidden;
+}
+.timer__face::after {                         /* garis scan ala monitor retro */
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+}
+
+.timer__glass {
+  flex: none;
+  height: 100%;
+  max-height: 4.4rem;
+  aspect-ratio: 16 / 20;
+  width: auto;
+  overflow: visible;
+}
+.timer__frame { fill: var(--tone); }
+.timer__interior { fill: var(--tone); opacity: 0.14; }
+.timer__sand { fill: var(--color-yellow); transform-box: fill-box; transform-origin: 50% 100%; }
+.timer__sand--top { transform: scaleY(var(--rem)); }
+.timer__sand--bottom { transform: scaleY(var(--done)); }
+.timer__stream {
+  fill: none;
+  stroke: var(--color-yellow);
+  stroke-width: 2;
+  stroke-dasharray: 1 1;
+  opacity: 0;
+}
+.timer[data-status="running"] .timer__stream { opacity: 1; animation: tm-fall 0.3s steps(2, end) infinite; }
+.timer[data-status="running"] .timer__glass { animation: px-bob 2s steps(2, end) infinite; }
+.timer[data-status="idle"] .timer__glass { animation: px-bob 3s steps(2, end) infinite; }
+.timer .timer__glass.is-flip { animation: tm-flip 0.5s steps(8, end) 1; }
+.timer[data-status="done"] .timer__glass { animation: tm-shake 0.4s steps(2, end) infinite; }
+
+.timer__readout { display: flex; flex-direction: column; align-items: center; gap: 0.45rem; min-width: 0; }
+.timer__label { font-size: 0.5625rem; line-height: 1; color: var(--tone); letter-spacing: 0.08em; white-space: nowrap; }
+.timer[data-status="idle"] .timer__label { animation: px-blink 2s steps(2, end) infinite; }
+.timer[data-status="done"] .timer__label { color: var(--color-yellow); animation: px-blink 0.6s steps(2, end) infinite; }
+
+.timer__digits {
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--color-yellow);
+  text-shadow: 3px 3px 0 #000;
+  white-space: nowrap;
+}
+.timer[data-status="running"] .timer__colon { animation: px-blink 1s steps(2, end) infinite; }
+.timer[data-status="paused"] .timer__digits { animation: px-blink 1.4s steps(2, end) infinite; }
+.timer[data-urgent="true"] .timer__digits { color: var(--color-red); animation: px-blink 0.5s steps(2, end) infinite; }
+.timer[data-status="done"] .timer__digits { animation: tm-shake 0.4s steps(2, end) infinite; }
+
+/* percikan saat selesai */
+.timer__sparks { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.timer__spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  background: var(--color-yellow);
+  opacity: 0;
+}
+.timer__spark:nth-child(even) { background: var(--color-cyan); }
+.timer__spark:nth-child(3n) { background: var(--color-pink); }
+.timer__spark--0 { --x: -88px; --y: -22px; }
+.timer__spark--1 { --x: 86px; --y: -26px; animation-delay: 0.15s !important; }
+.timer__spark--2 { --x: -50px; --y: 26px; animation-delay: 0.3s !important; }
+.timer__spark--3 { --x: 54px; --y: 28px; animation-delay: 0.45s !important; }
+.timer__spark--4 { --x: -10px; --y: -34px; animation-delay: 0.6s !important; }
+.timer__spark--5 { --x: 12px; --y: 34px; animation-delay: 0.75s !important; }
+.timer[data-status="done"] .timer__spark { animation: tm-spark 1.2s steps(6, end) infinite; }
+
+/* ---- bar progres: 20 segmen ---- */
+.timer__bar {
+  position: relative;
+  height: 0.8rem;
+  background: var(--color-surface-2);
+  border: var(--border-width) solid #000;
+  box-shadow: 0 0 0 2px var(--color-line);
+  overflow: hidden;
+}
+.timer__fill {
+  height: 100%;
+  width: calc(var(--seg) * 5%);
+  background: var(--tone);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.28);
+  transition: width 200ms steps(2, end);
+}
+.timer__bar::after {                          /* celah antar segmen */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(5% - 2px), var(--color-surface-2) calc(5% - 2px) 5%);
+}
+.timer[data-status="done"] .timer__fill { background: var(--color-yellow); animation: px-blink 0.6s steps(2, end) infinite; }
+
+/* ---- tombol ---- */
+.timer__controls { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0.5rem; }
+.timer[data-status="done"] .timer__go { animation: px-bob 0.5s steps(2, end) infinite; }
+
+/* ---- keyframes ---- */
+@keyframes tm-pulse { 0%, 100% { opacity: 0; } 50% { opacity: 0.7; } }
+@keyframes tm-fall { to { stroke-dashoffset: 2; } }
+@keyframes tm-flip { to { transform: rotate(360deg); } }
+@keyframes tm-shake { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(2px); } }
+@keyframes tm-spark {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--x), var(--y)) scale(0.4); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timer *, .timer::before, .timer::after { animation: none !important; transition: none !important; }
+  .timer[data-status="done"]::before { opacity: 1; }
+}
