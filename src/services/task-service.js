@@ -11,6 +11,7 @@
  * Daftar tugas, grafik, agenda, dan kalender SEMUA membaca `state.tasks` yang sama.
  */
 
+import { ensureCategory, pruneUnusedCategories } from './category-service.js';
 import { STATUSES } from '../data/constants.js';
 import { validateTaskInput } from '../utils/validation.js';
 import { generateId } from '../utils/id-generator.js';
@@ -77,14 +78,18 @@ export function toggleSubtask(state, taskId, subtaskId, ctx) {
 export function createTask(state, input, ctx) {
   const check = validateTaskInput(input);
   if (!check.ok) return { ok: false, state, errors: check.errors };
+  // Kategori yang diketik pengguna dibuat bila belum ada (maksimal LIMITS.CATEGORIES_MAX).
+  const ensured = ensureCategory(state, check.value.category, input.categoryColor);
+  if (!ensured.ok) return { ok: false, state, errors: ensured.errors };
 
   const task = {
     id: generateId('task'),
     ...check.value,
+    category: ensured.name,
     createdAt: ctx.nowIso,
     completedAt: check.value.status === 'done' ? ctx.nowIso : null,
   };
-  return { ok: true, task, state: { ...state, tasks: [...state.tasks, task] } };
+  return { ok: true, task, state: { ...ensured.state, tasks: [...ensured.state.tasks, task] } };
 }
 
 /** Edit seluruh field tugas dari formulir. */
@@ -93,23 +98,26 @@ export function updateTask(state, taskId, input, ctx) {
   if (!existing) return { ok: false, state, error: 'Task not found.' };
   const check = validateTaskInput(input);
   if (!check.ok) return { ok: false, state, errors: check.errors };
+  const ensured = ensureCategory(state, check.value.category, input.categoryColor);
+  if (!ensured.ok) return { ok: false, state, errors: ensured.errors };
 
   const { status } = check.value;
   const edited = {
     ...existing,
     ...check.value,
+    category: ensured.name,
     // tetap selesai -> pertahankan waktu selesai lama; baru selesai -> sekarang; dibuka lagi -> null
     completedAt: status === 'done' ? (existing.status === 'done' ? existing.completedAt : ctx.nowIso) : null,
   };
   // Aturan checklist berlaku juga saat subtask diubah lewat formulir (konsisten dengan centang di daftar).
   const { task, change } = applyChecklistRule(existing, edited, ctx);
-  const tasks = state.tasks.map((item) => (item.id === taskId ? task : item));
-  return { ok: true, task, change, state: { ...state, tasks } };
+  const tasks = ensured.state.tasks.map((item) => (item.id === taskId ? task : item));
+  return { ok: true, task, change, state: pruneUnusedCategories({ ...ensured.state, tasks }) };
 }
 
 export function deleteTask(state, taskId) {
   if (!findTask(state, taskId)) return { ok: false, state, error: 'Task not found.' };
-  return { ok: true, state: { ...state, tasks: state.tasks.filter((task) => task.id !== taskId) } };
+  return { ok: true, state: pruneUnusedCategories({ ...state, tasks: state.tasks.filter((task) => task.id !== taskId) }) };
 }
 
 /** Centang/uncentang tugas: selesai <-> to do. `completedAt` ikut diatur. */
