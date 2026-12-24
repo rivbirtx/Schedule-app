@@ -5,14 +5,15 @@
  */
 import { html } from '../utils/dom-utils.js';
 import { formatShortDate } from '../utils/date-utils.js';
-import { getCategory } from '../data/constants.js';
+import { findCategory } from '../services/category-service.js';
 import { sortTasks, searchTasks, isOverdue, getChecklistProgress } from '../services/task-service.js';
 import { emptyState } from './empty-state.js';
 import { icon } from './icons.js';
 
-function categoryBadge(categoryId) {
-  const category = getCategory(categoryId);
-  return html`<span class="px-badge tone-${category.color}">${category.id}</span>`;
+/** Badge kategori; tugas tanpa kategori tidak menampilkan badge. */
+function categoryBadge(categories, name) {
+  const category = findCategory(categories, name);
+  return category ? html`<span class="px-badge tone-${category.color}">${category.name}</span>` : '';
 }
 
 /** Chip progres "2/5" + bar mini. Klik untuk membuka/menutup daftar subtask. */
@@ -40,7 +41,7 @@ function checklist(task) {
   `;
 }
 
-function taskRow(task, todayKey, openChecklists) {
+function taskRow(task, todayKey, openChecklists, categories) {
   const done = task.status === 'done';
   const overdue = isOverdue(task, todayKey);
   const progress = getChecklistProgress(task);
@@ -50,7 +51,7 @@ function taskRow(task, todayKey, openChecklists) {
     <li class="task-row ${done ? 'is-done' : ''}" data-id="${task.id}">
       <input type="checkbox" class="px-check" data-action="toggle-done" data-id="${task.id}" data-focus-id="check-${task.id}" ${done ? 'checked' : ''} aria-label="Mark ${task.title} as ${done ? 'not done' : 'done'}" />
       <button type="button" class="task-row__title" data-action="edit-task" data-id="${task.id}" data-focus-id="title-${task.id}">${task.title}</button>
-      <span class="task-row__cat">${categoryBadge(task.category)}</span>
+      <span class="task-row__cat">${categoryBadge(categories, task.category)}</span>
       <span class="task-row__due ${overdue ? 'is-overdue' : ''}">
         ${task.dueDate ? html`${icon('calendar', { size: 12 })} ${formatShortDate(task.dueDate)}${overdue ? html`<span class="visually-hidden"> (overdue)</span>` : ''}` : html`<span class="task-row__none">No deadline</span>`}
       </span>
@@ -78,7 +79,7 @@ export function taskList({ state, ui, ctx }) {
         ${icon('search', { size: 14 })}
         <input class="px-input search-box__input" type="search" placeholder="Search tasks..." value="${query}" data-task-search data-focus-id="task-search" autocomplete="off" />
       </label>
-      ${tasks.length ? html`<ul class="task-list">${tasks.map((task) => taskRow(task, ctx.todayKey, ui.openChecklists))}</ul>` : empty}
+      ${tasks.length ? html`<ul class="task-list">${tasks.map((task) => taskRow(task, ctx.todayKey, ui.openChecklists, state.categories))}</ul>` : empty}
     </section>
   `;
 }
