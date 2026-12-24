@@ -8,6 +8,7 @@
  *     mode: 'focus' | 'short' | 'long',
  *     status: 'idle' | 'running' | 'paused' | 'done',
  *     durationMs,           // panjang sesi untuk mode ini
+ *     custom,               // true bila durasi FOCUS diatur lewat ikon jam ("sampai jam ...")
  *     remainingMs,          // sisa waktu saat TIDAK berjalan
  *     endsAt,               // timestamp selesai saat berjalan (null bila tidak)
  *     sessions: { date, count },   // jumlah sesi FOCUS yang selesai pada hari `date`
@@ -26,6 +27,9 @@ export const TIMER_MODES = {
 export const TIMER_MODE_KEYS = Object.keys(TIMER_MODES);
 /** Setelah sekian sesi FOCUS, istirahat berikutnya adalah LONG. */
 export const SESSIONS_PER_ROUND = 4;
+/** Durasi "sampai jam ..." paling lama (kurang dari 24 jam, karena hanya untuk hari ini). */
+export const MAX_CUSTOM_MS = 24 * 3_600_000 - 1000;
+
 /** Sisa detik terakhir yang diberi efek "mendesak" (angka merah berkedip). */
 export const URGENT_SECONDS = 10;
 
@@ -43,6 +47,7 @@ export function createTimer(mode = 'focus') {
     durationMs: durationOf(safeMode),
     remainingMs: durationOf(safeMode),
     endsAt: null,
+    custom: false,
     sessions: { date: null, count: 0 },
     muted: false,
   };
@@ -60,12 +65,44 @@ export function getRemainingSeconds(timer, now) {
   return Math.ceil(getRemainingMs(timer, now) / 1000);
 }
 
-/** "MM:SS" */
+/** "MM:SS", atau "H:MM:SS" bila sudah satu jam atau lebih. */
 export function formatClock(totalSeconds) {
   const safe = Math.max(0, Math.floor(totalSeconds));
-  const minutes = Math.floor(safe / 60);
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
   const seconds = safe % 60;
-  return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+  const mm = String(minutes).padStart(2, '0');
+  const ss = String(seconds).padStart(2, '0');
+  return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+/** "1h 20m", "45m", "30s" - ringkasan durasi untuk pratinjau di popup jam. */
+export function formatDuration(ms) {
+  const totalSeconds = Math.max(0, Math.round(ms / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  if (hours > 0) return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+  if (minutes > 0) return `${minutes}m`;
+  return `${totalSeconds}s`;
+}
+
+/**
+ * Durasi dari `now` sampai jam `HH:MM` pada hari yang sama.
+ * @param {number} now   timestamp ms
+ * @param {string} hhmm  isi <input type="time">
+ * @returns {{ ok: true, durationMs: number } | { ok: false, reason: 'empty' | 'past' }}
+ */
+export function durationUntil(now, hhmm) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm ?? '').trim());
+  if (!match) return { ok: false, reason: 'empty' };
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return { ok: false, reason: 'empty' };
+  const target = new Date(now);
+  target.setHours(hours, minutes, 0, 0);
+  const delta = Math.ceil((target.getTime() - now) / 1000) * 1000;
+  if (delta <= 0) return { ok: false, reason: 'past' };
+  return { ok: true, durationMs: Math.min(delta, MAX_CUSTOM_MS) };
 }
 
 /** Kemajuan 0..1 (0 = baru mulai, 1 = selesai). */
@@ -86,15 +123,22 @@ export function pauseTimer(timer, now) {
   return { ...timer, status: 'paused', remainingMs: getRemainingMs(timer, now), endsAt: null };
 }
 
-/** Kembali ke awal untuk mode yang sama. Jumlah sesi hari ini tidak berubah. */
+/** Kembali ke awal. Durasi kustom ("sampai jam ...") dipertahankan; ganti mode mengembalikan durasi bawaan. */
 export function resetTimer(timer) {
-  return { ...timer, status: 'idle', durationMs: durationOf(timer.mode), remainingMs: durationOf(timer.mode), endsAt: null };
+  const durationMs = timer.custom ? timer.durationMs : durationOf(timer.mode);
+  return { ...timer, status: 'idle', durationMs, remainingMs: durationMs, endsAt: null };
 }
 
 /** Ganti mode (FOCUS/SHORT/LONG); otomatis berhenti dan kembali ke awal. */
 export function setTimerMode(timer, mode) {
   if (!TIMER_MODES[mode]) return timer;
-  return resetTimer({ ...timer, mode });
+  return resetTimer({ ...timer, mode, custom: false });
+}
+
+/** Mulai sesi FOCUS yang berakhir tepat pada jam yang dipilih (durasi = jam target - `now`). */
+export function startFocusFor(timer, durationMs, now) {
+  const safe = Math.min(MAX_CUSTOM_MS, Math.max(1000, Math.round(durationMs)));
+  return { ...timer, mode: 'focus', status: 'running', custom: true, durationMs: safe, remainingMs: safe, endsAt: now + safe };
 }
 
 /** Mode yang disarankan setelah sesi ini selesai. */
@@ -134,10 +178,13 @@ export function normalizeTimer(raw) {
 
   const count = Number.isInteger(raw.sessions?.count) && raw.sessions.count >= 0 ? raw.sessions.count : 0;
   const date = typeof raw.sessions?.date === 'string' ? raw.sessions.date : null;
-  const timer = { ...base, sessions: { date, count }, muted: raw.muted === true };
+  const custom = raw.mode === 'focus' && raw.custom === true && Number.isFinite(raw.durationMs)
+    && raw.durationMs >= 1000 && raw.durationMs <= MAX_CUSTOM_MS;
+  const durationMs = custom ? raw.durationMs : base.durationMs;
+  const timer = { ...base, custom, durationMs, remainingMs: durationMs, sessions: { date, count }, muted: raw.muted === true };
 
   const status = STATUSES.includes(raw.status) ? raw.status : 'idle';
-  const remaining = Number.isFinite(raw.remainingMs) ? Math.min(base.durationMs, Math.max(0, raw.remainingMs)) : base.durationMs;
+  const remaining = Number.isFinite(raw.remainingMs) ? Math.min(durationMs, Math.max(0, raw.remainingMs)) : durationMs;
 
   if (status === 'running' && Number.isFinite(raw.endsAt)) {
     return { ...timer, status: 'running', endsAt: raw.endsAt, remainingMs: remaining };
