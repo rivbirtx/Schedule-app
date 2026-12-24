@@ -48,8 +48,18 @@ export function categoryDonutSlide(stats) {
   `;
 }
 
+/** Titik data -> persen (0 = dasar plot, 100 = nilai tertinggi). Dipakai SVG garis DAN titik HTML agar selalu sejajar. */
+const level = (value, max) => (value / max) * 100;
+
 export function progressSlide(series, range) {
   const max = Math.max(1, ...series.flatMap((entry) => [entry.created, entry.completed]));
+  const count = series.length;
+  /** Koordinat SVG (viewBox 0..100): x di tengah kolom hari, y dibalik karena SVG dihitung dari atas. */
+  const points = (key) => series.map((entry, index) => `${(((index + 0.5) / count) * 100).toFixed(2)},${(100 - level(entry[key], max)).toFixed(2)}`);
+  const createdPoints = points('created');
+  const completedPoints = points('completed');
+  const baseline = `${(0.5 / count) * 100},100 ${((count - 0.5) / count) * 100},100`;
+
   return html`
     <div class="chart-slide" id="chart-slide-1" role="group" aria-roledescription="slide" aria-label="2 of 2: Progress chart">
       <h3 class="px-panel__title font-pixel chart-slide__title">Progress Chart</h3>
@@ -58,19 +68,28 @@ export function progressSlide(series, range) {
         <li><span class="legend__swatch tone-green"></span> Completed</li>
         <li class="legend__range">${range.label}</li>
       </ul>
-      <div class="bars" role="img" aria-label="Tasks created and completed per day, ${range.label.toLowerCase()}. ${series.map((e) => `${formatShortDate(e.dateKey)}: ${e.created} created, ${e.completed} completed`).join('; ')}">
-        <div class="bars__scale" aria-hidden="true"><span>${max}</span><span>${Math.round(max / 2)}</span><span>0</span></div>
-        <div class="bars__plot">
-          ${series.map(
-            (entry, index) => html`
-              <div class="bars__col" style="--i: ${index}" title="${formatShortDate(entry.dateKey)}: ${entry.created} created, ${entry.completed} completed">
-                <div class="bars__pair">
-                  <span class="bar tone-blue" style="height: ${(entry.created / max) * 100}%"></span>
-                  <span class="bar tone-green" style="height: ${(entry.completed / max) * 100}%"></span>
-                </div>
-                <span class="bars__label">${getWeekdayShort(entry.dateKey)}</span>
-              </div>`,
-          )}
+      <div class="lines" role="img" aria-label="Tasks created and completed per day, ${range.label.toLowerCase()}. ${series.map((e) => `${formatShortDate(e.dateKey)}: ${e.created} created, ${e.completed} completed`).join('; ')}">
+        <div class="lines__scale" aria-hidden="true"><span>${max}</span><span>${Math.round(max / 2)}</span><span>0</span></div>
+        <div class="lines__main">
+          <div class="lines__plot">
+            <svg class="lines__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <polygon class="lines__area tone-blue" points="${createdPoints.join(' ')} ${baseline.split(' ').reverse().join(' ')}" />
+              <polygon class="lines__area tone-green" points="${completedPoints.join(' ')} ${baseline.split(' ').reverse().join(' ')}" />
+              <polyline class="lines__line tone-blue" pathLength="100" points="${createdPoints.join(' ')}" />
+              <polyline class="lines__line tone-green" pathLength="100" points="${completedPoints.join(' ')}" />
+            </svg>
+            ${series.map(
+              (entry, index) => html`
+                <div class="lines__col" style="--i: ${index}">
+                  <span class="lines__dot tone-blue" style="bottom: ${level(entry.created, max)}%"></span>
+                  <span class="lines__dot tone-green" style="bottom: ${level(entry.completed, max)}%"></span>
+                  <span class="lines__tip font-pixel">${formatShortDate(entry.dateKey)} · ${entry.created} new · ${entry.completed} done</span>
+                </div>`,
+            )}
+          </div>
+          <div class="lines__labels" aria-hidden="true">
+            ${series.map((entry) => html`<span class="lines__label">${getWeekdayShort(entry.dateKey)}</span>`)}
+          </div>
         </div>
       </div>
     </div>
