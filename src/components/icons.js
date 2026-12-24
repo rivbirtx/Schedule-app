@@ -47,10 +47,6 @@ const GRIDS = {
     '..######..', '.#......#.', '#...#....#', '#...#....#', '#...#....#',
     '#...####.#', '#........#', '.#......#.', '..######..', '..........',
   ],
-  star: [
-    '....##....', '....##....', '...####...', '##########', '.########.',
-    '..######..', '..######..', '.###..###.', '.##....##.', '##......##',
-  ],
   search: [
     '..####....', '.#....#...', '#......#..', '#......#..', '#......#..',
     '.#....#...', '..####.#..', '.......##.', '........##', '.........#',
@@ -96,7 +92,7 @@ const PATHS = Object.fromEntries(Object.entries(GRIDS).map(([name, rows]) => [na
  *        label diisi -> ikon diumumkan pembaca layar; kosong -> disembunyikan (dekoratif)
  */
 export function icon(name, { size = 16, label = '', className = '' } = {}) {
-  const path = PATHS[name] ?? PATHS.star;
+  const path = PATHS[name] ?? PATHS.x;
   const accessibility = label ? `role="img" aria-label="${label.replace(/"/g, '&quot;')}"` : 'aria-hidden="true"';
   return raw(
     `<svg class="pixel-icon ${className}" viewBox="0 0 10 10" width="${size}" height="${size}" fill="currentColor" shape-rendering="crispEdges" focusable="false" ${accessibility}><path d="${path}"/></svg>`,
