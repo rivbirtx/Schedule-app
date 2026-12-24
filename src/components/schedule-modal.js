@@ -6,6 +6,8 @@
  *   openScheduleModal({ taskId })               -> edit tugas   (+ tombol Delete)
  *   openScheduleModal({ eventId })              -> edit event   (+ tombol Delete)
  *
+ * Category adalah kolom teks dengan saran dari kategori yang sudah dibuat; mengetik nama baru membuat kategori
+ * baru (pilihan warna muncul). Kategori yang tidak lagi dipakai tugas apa pun hilang otomatis.
  * Saat MENAMBAH, jenisnya ditentukan dari isi form: bila jam mulai/selesai diisi maka disimpan sebagai
  * Event, selain itu sebagai Task. Kolom yang hanya berlaku untuk satu jenis (Category + Subtasks untuk
  * Task, Color untuk Event) tampil/sembunyi otomatis lewat atribut data-kind pada <form>.
@@ -13,7 +15,8 @@
  */
 import { html, raw } from '../utils/dom-utils.js';
 import { getTodayKey } from '../utils/date-utils.js';
-import { CATEGORIES, EVENT_COLORS, LIMITS } from '../data/constants.js';
+import { EVENT_COLORS, CATEGORY_COLORS, LIMITS } from '../data/constants.js';
+import { findCategory, nextCategoryColor } from '../services/category-service.js';
 import { generateId } from '../utils/id-generator.js';
 import { getState, addTask, editTask, addEvent, editEvent } from '../state/app-state.js';
 import { buildScheduleInput, detectScheduleKind } from '../features/schedule/schedule-input.js';
@@ -29,6 +32,7 @@ const FIELD_IDS = {
   dueDate: 'schedule-date',
   startTime: 'schedule-start',
   endTime: 'schedule-end',
+  category: 'schedule-category',
 };
 
 function subtaskRow(subtask) {
@@ -51,7 +55,8 @@ function field(id, label, control, attrs = '') {
   `;
 }
 
-function formMarkup(values, { heading, kind, showTimes, isEdit }) {
+function formMarkup(values, { heading, kind, showTimes, isEdit, categories }) {
+  const defaultCategoryColor = nextCategoryColor(categories);
   return html`
     <form class="schedule-form" novalidate data-kind="${kind}">
       <header class="modal__head">
@@ -70,9 +75,15 @@ function formMarkup(values, { heading, kind, showTimes, isEdit }) {
           </div>` : ''}
 
         ${field('schedule-category', 'Category', html`
-          <select class="px-input px-select" id="schedule-category" name="category">
-            ${CATEGORIES.map((category) => html`<option value="${category.id}" ${category.id === values.category ? 'selected' : ''}>${category.id}</option>`)}
-          </select>`, 'data-for="task"')}
+          <input class="px-input" id="schedule-category" name="category" type="text" list="schedule-category-list" maxlength="${LIMITS.CATEGORY_NAME_MAX}" autocomplete="off" value="${values.category}" />
+          <datalist id="schedule-category-list">${categories.map((category) => html`<option value="${category.name}"></option>`)}</datalist>
+          <div class="swatches cat-colors" data-cat-colors role="radiogroup" aria-label="Category color" hidden>
+            ${CATEGORY_COLORS.map((color) => html`
+              <label class="swatch tone-${color}" title="${color}">
+                <input type="radio" name="categoryColor" value="${color}" ${color === defaultCategoryColor ? 'checked' : ''} aria-label="${color}" />
+                <span class="swatch__box"></span>
+              </label>`)}
+          </div>`, 'data-for="task"')}
 
         <fieldset class="field field--fieldset" data-for="event">
           <legend class="field__label">Color</legend>
@@ -116,6 +127,7 @@ function readForm(form) {
     startTime: data.get('startTime') ?? '',
     endTime: data.get('endTime') ?? '',
     category: data.get('category'),
+    categoryColor: data.get('categoryColor'),
     color: data.get('color'),
     description: data.get('description'),
     subtasks,
@@ -155,7 +167,7 @@ export function openScheduleModal({ taskId = null, eventId = null, date = '', st
 
   // Saat mengedit, jenis dikunci. Saat menambah, jenis mengikuti isi form (lihat data-kind).
   const lockedKind = existingTask ? 'task' : existingEvent ? 'event' : null;
-  const base = { title: '', date, startTime: '', endTime: '', category: 'Other', color: EVENT_COLORS[0], description: '', subtasks: [] };
+  const base = { title: '', date, startTime: '', endTime: '', category: '', color: EVENT_COLORS[0], description: '', subtasks: [] };
   const values = existingTask
     ? { ...base, title: existingTask.title, date: existingTask.dueDate, category: existingTask.category, description: existingTask.description, subtasks: existingTask.subtasks }
     : existingEvent
@@ -166,7 +178,7 @@ export function openScheduleModal({ taskId = null, eventId = null, date = '', st
   const modal = openModal({
     labelledBy: 'schedule-modal-title',
     initialFocus: '#schedule-title',
-    content: formMarkup(values, { heading, kind: lockedKind ?? 'task', showTimes: lockedKind !== 'task', isEdit: Boolean(lockedKind) }),
+    content: formMarkup(values, { heading, kind: lockedKind ?? 'task', showTimes: lockedKind !== 'task', isEdit: Boolean(lockedKind), categories: state.categories }),
   });
   const form = modal.dialog.querySelector('form');
 
@@ -178,6 +190,15 @@ export function openScheduleModal({ taskId = null, eventId = null, date = '', st
       }
     });
   }
+
+  // Kategori baru (nama belum ada) -> tampilkan pilihan warnanya; kategori yang sudah ada memakai warnanya sendiri.
+  const colorPicker = form.querySelector('[data-cat-colors]');
+  const syncColorPicker = () => {
+    const typed = form.elements.category.value.trim();
+    colorPicker.hidden = !typed || Boolean(findCategory(getState().categories, typed));
+  };
+  form.elements.category.addEventListener('input', syncColorPicker);
+  syncColorPicker();
 
   const addSubtaskRow = () => {
     const list = form.querySelector('[data-subtask-list]');
