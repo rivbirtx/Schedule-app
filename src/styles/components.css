@@ -572,19 +572,6 @@
 .chart-dot[aria-current="true"]::before { background: var(--color-yellow); border-color: #000; box-shadow: 0 0 0 2px var(--color-yellow-dark, #a16207); }
 .chart-dot:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 1px; }
 
-/* judul slide: kursor pixel berkedip */
-.chart-slide__title::after {
-  content: '';
-  display: inline-block;
-  width: 0.5rem;
-  height: 0.8rem;
-  margin-left: 0.4rem;
-  vertical-align: -0.1rem;
-  background: var(--color-cyan);
-  box-shadow: 0 0 8px var(--color-cyan);
-  animation: cursor-blink 1s steps(1, end) infinite;
-}
-
 /* donut per kategori */
 .donut-wrap { flex: 1; min-height: 0; display: flex; align-items: center; gap: 1.25rem; padding: 0; }
 .donut { --donut-size: 9rem; position: relative; width: var(--donut-size); height: var(--donut-size); flex: none; filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.25)); }
