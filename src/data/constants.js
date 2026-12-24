@@ -20,18 +20,15 @@ export const STATUSES = [
 ];
 export const STATUS_IDS = STATUSES.map((status) => status.id);
 
-// ---- Kategori --------------------------------------------------------------
-export const CATEGORIES = [
-  { id: 'UI/UX', color: 'purple' },
-  { id: 'Backend', color: 'blue' },
-  { id: 'Code', color: 'cyan' },
-  { id: 'Learning', color: 'green' },
-  { id: 'Document', color: 'yellow' },
-  { id: 'Presentation', color: 'pink' },
-  { id: 'Other', color: 'muted' },
-];
-export const CATEGORY_IDS = CATEGORIES.map((category) => category.id);
-export const DEFAULT_CATEGORY = 'Other';
+// ---- Kategori (dibuat sendiri oleh pengguna; sistem tidak menyediakan kategori bawaan) ---------
+// Warna kategori dipilih pengguna dari palet ini (nama design token).
+export const CATEGORY_COLORS = ['blue', 'pink', 'yellow', 'purple', 'green', 'cyan'];
+// Warna kategori versi lama (daftar bawaan lama) dipakai hanya untuk memigrasikan data yang sudah ada.
+export const LEGACY_CATEGORY_COLORS = {
+  'UI/UX': 'purple', Backend: 'blue', Code: 'cyan', Learning: 'green', Document: 'yellow', Presentation: 'pink',
+};
+// Kategori "Other" versi lama = tanpa kategori.
+export const LEGACY_NO_CATEGORY = 'Other';
 
 // ---- Event -----------------------------------------------------------------
 export const EVENT_COLORS = ['blue', 'pink', 'yellow', 'purple', 'green', 'cyan'];
@@ -53,6 +50,8 @@ export const LIMITS = Object.freeze({
   SUBTASKS_PER_TASK: 20,
   NOTE_TITLE_MAX: 40,
   NOTE_BODY_MAX: 1000,
+  CATEGORY_NAME_MAX: 20,
+  CATEGORIES_MAX: 12,
 });
 
 // ---- Rak catatan -----------------------------------------------------------
@@ -63,5 +62,3 @@ export const NOTES_MAX = SHELF_ROWS * SHELF_SLOTS_PER_ROW; // kapasitas rak
 
 // ---- Helper pencarian metadata --------------------------------------------
 export const getStatus = (id) => STATUSES.find((status) => status.id === id) ?? STATUSES[0];
-export const getCategory = (id) =>
-  CATEGORIES.find((category) => category.id === id) ?? CATEGORIES[CATEGORIES.length - 1];

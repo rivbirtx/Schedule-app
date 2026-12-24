@@ -1,5 +1,6 @@
 import { createEmptyState } from './empty-state.js';
 import { addDays } from '../utils/date-utils.js';
+import { LEGACY_CATEGORY_COLORS } from './constants.js';
 
 /**
  * Data demo untuk tampilan awal. Tanggal dibuat RELATIF terhadap hari ini
@@ -49,6 +50,10 @@ export function createDemoState(todayKey) {
     { id: 'demo_e5', title: 'Tulis Laporan', date: todayKey, startTime: '19:00', endTime: '20:00', color: 'yellow', notes: '' },
     { id: 'demo_e6', title: 'Sprint Planning', date: addDays(todayKey, 3), startTime: '09:00', endTime: '10:30', color: 'green', notes: '' },
   ];
+
+  // Kategori demo = kategori yang dipakai tugas demo (kategori selalu buatan pengguna di aplikasi sebenarnya).
+  const names = [...new Set(state.tasks.map((item) => item.category))];
+  state.categories = names.map((name) => ({ name, color: LEGACY_CATEGORY_COLORS[name] ?? 'blue' }));
 
   return state;
 }
