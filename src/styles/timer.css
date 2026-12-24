@@ -36,23 +36,9 @@
 .timer[data-status="running"]::before { animation: tm-pulse 2s steps(4, end) infinite; }
 .timer[data-status="done"]::before { box-shadow: inset 0 0 0 2px var(--color-yellow); animation: px-blink 0.6s steps(2, end) infinite; opacity: 1; }
 
-/* ---- header: bintang sesi + tombol suara ---- */
-.timer__stars {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: auto;
-  color: var(--color-line);
-}
-.timer__star { display: inline-flex; }
-.timer__star.is-on { color: var(--color-yellow); }
-.timer[data-status="done"] .timer__star.is-on:last-of-type { animation: px-bob 0.5s steps(2, end) infinite; }
-.timer__count {
-  margin-left: 0.3rem;
-  font-family: var(--font-pixel);
-  font-size: 0.5625rem;
-  color: var(--color-muted);
-}
+/* ---- header: tombol jam (atur "sampai jam") + tombol suara ---- */
+.timer__clock { width: 1.9rem; height: 1.9rem; margin-left: auto; }
+.timer__clock:hover, .timer.is-clock-open .timer__clock { color: var(--color-yellow); border-color: var(--color-yellow); }
 .timer__mute { width: 1.9rem; height: 1.9rem; }
 .timer__mute .timer__cross { display: none; }
 .timer__mute[aria-pressed="true"] .timer__wave { display: none; }
@@ -142,6 +128,7 @@
 }
 .timer[data-status="running"] .timer__colon { animation: px-blink 1s steps(2, end) infinite; }
 .timer[data-status="paused"] .timer__digits { animation: px-blink 1.4s steps(2, end) infinite; }
+.timer__digits[data-long="true"] { font-size: 1.3rem; }
 .timer[data-urgent="true"] .timer__digits { color: var(--color-red); animation: px-blink 0.5s steps(2, end) infinite; }
 .timer[data-status="done"] .timer__digits { animation: tm-shake 0.4s steps(2, end) infinite; }
 
@@ -208,3 +195,81 @@
   .timer *, .timer::before, .timer::after { animation: none !important; transition: none !important; }
   .timer[data-status="done"]::before { opacity: 1; }
 }
+
+
+/* ---- popup "sampai jam": muncul tepat di atas panel, selebar panel ---- */
+.timer.is-clock-open { z-index: 30; }
+.timer__pop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 0.6rem);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.7rem;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-yellow);
+  box-shadow: inset 0 0 0 2px #0a1322, 4px 4px 0 0 #000, 0 0 14px rgba(250, 204, 21, 0.25);
+  animation: tm-pop-in 0.22s steps(4, end);
+}
+.timer__pop[hidden] { display: none; }
+.timer__pop::after {                         /* ekor kecil menunjuk ke tombol jam */
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: 1.1rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-yellow);
+  border-top: 0;
+  border-left: 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.timer__pop-row { display: flex; align-items: flex-end; gap: 0.5rem; }
+.timer__pop-field { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.timer__pop-cap { font-size: 0.5rem; letter-spacing: 0.08em; color: var(--color-muted); }
+.timer__pop-now {
+  display: flex;
+  align-items: center;
+  height: 2rem;
+  padding: 0 0.5rem;
+  font-size: 0.8rem;
+  color: var(--color-cyan);
+  background: var(--color-surface-2);
+  border: 2px solid var(--color-line);
+}
+.timer__pop-arrow { display: grid; place-items: center; height: 2rem; color: var(--color-yellow); animation: px-bob 0.8s steps(2, end) infinite; }
+.timer__pop-input {
+  width: 100%;
+  height: 2rem;
+  padding: 0 0.4rem;
+  font-family: var(--font-pixel);
+  font-size: 0.8rem;
+  color: var(--color-yellow);
+  color-scheme: dark;
+  background: var(--color-surface-2);
+  border: 2px solid var(--color-line);
+}
+.timer__pop-input:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 1px; border-color: var(--color-cyan); }
+.timer__pop-chips { display: flex; gap: 0.4rem; }
+.timer__chip {
+  flex: 1;
+  padding: 0.35rem 0;
+  font-size: 0.5625rem;
+  color: var(--color-ink);
+  background: var(--color-surface-3);
+  border: 2px solid #000;
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  cursor: pointer;
+}
+.timer__chip:hover, .timer__chip:focus-visible { color: var(--color-yellow); box-shadow: inset 0 0 0 1px var(--color-yellow); }
+.timer__pop-info { margin: 0; min-height: 1rem; font-size: 0.75rem; color: var(--color-green); }
+.timer__pop.is-invalid .timer__pop-info { color: var(--color-red); }
+.timer__pop-actions { display: flex; gap: 0.5rem; }
+.timer__pop-actions .px-btn:first-child { flex: 1; }
+.timer__pop-actions .px-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+@keyframes tm-pop-in { from { transform: translateY(8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .timer__pop, .timer__pop-arrow { animation: none; } }
