@@ -10,14 +10,12 @@
  */
 import { html } from '../utils/dom-utils.js';
 import { icon } from './icons.js';
-import { TIMER_MODES, SESSIONS_PER_ROUND, formatClock } from '../services/timer-service.js';
+import { TIMER_MODES, formatClock } from '../services/timer-service.js';
 
 const modeButtons = Object.entries(TIMER_MODES).map(([key, mode]) => html`
   <button type="button" class="timer__mode" data-action="timer-mode" data-mode="${key}"
     data-focus-id="timer-mode-${key}" aria-pressed="false"
     title="${mode.minutes} minutes">${mode.label}</button>`);
-
-const stars = Array.from({ length: SESSIONS_PER_ROUND }, () => html`<span class="timer__star">${icon('star', { size: 12 })}</span>`);
 
 /** Jam pasir pixel 16x20. Pasir atas/bawah diskalakan lewat variabel CSS --rem / --done. */
 const hourglass = html`
@@ -31,20 +29,45 @@ const hourglass = html`
 
 const sparkles = Array.from({ length: 6 }, (_unused, i) => html`<i class="timer__spark timer__spark--${i}"></i>`);
 
-/** "25:00" dipecah jadi menit : detik supaya tanda ":" bisa berkedip sendiri lewat CSS. */
+/** "25:00" dipecah jadi [jam :] menit : detik supaya tanda ":" bisa berkedip sendiri lewat CSS. Jam hanya tampil bila >= 1 jam. */
 function clockParts(totalSeconds) {
   const [minutes, seconds] = formatClock(totalSeconds).split(':');
-  return html`<span data-timer-min>${minutes}</span><span class="timer__colon">:</span><span data-timer-sec>${seconds}</span>`;
+  return html`<span data-timer-hour hidden></span><span class="timer__colon" data-timer-hour-colon hidden>:</span><span data-timer-min>${minutes}</span><span class="timer__colon">:</span><span data-timer-sec>${seconds}</span>`;
 }
+
+/** Popup kecil tepat di atas panel (selebar panel): atur fokus dari jam sekarang sampai jam yang dipilih. */
+const untilPopup = html`
+  <div class="timer__pop" id="timer-pop" data-timer-pop role="dialog" aria-label="Set focus until a time" hidden>
+    <div class="timer__pop-row">
+      <div class="timer__pop-field">
+        <span class="timer__pop-cap font-pixel">NOW</span>
+        <span class="timer__pop-now font-pixel" data-timer-now>--:--</span>
+      </div>
+      <span class="timer__pop-arrow" aria-hidden="true">${icon('chevron-right', { size: 14 })}</span>
+      <label class="timer__pop-field" for="timer-until">
+        <span class="timer__pop-cap font-pixel">UNTIL</span>
+        <input type="time" class="timer__pop-input" id="timer-until" data-timer-until data-focus-id="timer-until">
+      </label>
+    </div>
+    <div class="timer__pop-chips" role="group" aria-label="Quick durations">
+      ${[30, 60, 120].map((minutes) => html`<button type="button" class="timer__chip font-pixel" data-action="timer-until-add" data-minutes="${minutes}" data-focus-id="timer-chip-${minutes}">+${minutes < 60 ? `${minutes}M` : `${minutes / 60}H`}</button>`)}
+    </div>
+    <p class="timer__pop-info" data-timer-pop-info role="status">Pick an end time</p>
+    <div class="timer__pop-actions">
+      <button type="button" class="px-btn px-btn--yellow px-btn--sm" data-action="timer-until-set" data-focus-id="timer-until-set" disabled>SET &amp; START</button>
+      <button type="button" class="px-btn px-btn--ghost px-btn--sm" data-action="timer-until-close" data-focus-id="timer-until-close">CANCEL</button>
+    </div>
+  </div>`;
 
 export function timerPanel() {
   return html`
     <section class="px-panel timer" data-status="idle" data-mode="focus" aria-labelledby="timer-title">
       <header class="px-panel__head timer__head">
         <h2 class="px-panel__title font-pixel" id="timer-title">TIMER</h2>
-        <div class="timer__stars" role="img" aria-label="Focus sessions completed today: 0">
-          ${stars}<span class="timer__count" aria-hidden="true">x0</span>
-        </div>
+        <button type="button" class="icon-btn icon-btn--framed timer__clock" data-action="timer-clock" data-focus-id="timer-clock"
+          aria-haspopup="dialog" aria-expanded="false" aria-controls="timer-pop" aria-label="Set focus until a time" title="Focus until...">
+          ${icon('clock', { size: 14 })}
+        </button>
         <button type="button" class="icon-btn icon-btn--framed timer__mute" data-action="timer-mute" data-focus-id="timer-mute"
           aria-pressed="false" aria-label="Sound on" title="Sound">
           <svg viewBox="0 0 10 10" width="14" height="14" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">
@@ -73,6 +96,7 @@ export function timerPanel() {
         <button type="button" class="px-btn px-btn--ghost px-btn--sm" data-action="timer-reset" data-focus-id="timer-reset">RESET</button>
       </div>
       <span class="visually-hidden" role="status" data-timer-status></span>
+      ${untilPopup}
     </section>
   `;
 }
