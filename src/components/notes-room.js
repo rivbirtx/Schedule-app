@@ -144,7 +144,7 @@ export function openNotesRoom({ noteId = null } = {}) {
   const updateCount = () => { count.textContent = `${bodyInput.value.length}/${LIMITS.NOTE_BODY_MAX}`; };
 
   function renderShelf() {
-    $('[data-room-shelf]').innerHTML = cardsShelf(getState().notes, currentId).toString();
+    $('[data-room-shelf]').innerHTML = cardsShelf(getState().notes, currentId).map(String).join('');
     deleteButton.disabled = !currentId && !titleInput.value && !bodyInput.value;
   }
 
