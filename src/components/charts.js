@@ -1,55 +1,60 @@
 /**
  * charts.js
- * Dua grafik di bagian bawah dashboard (dihitung dari data aplikasi):
- *   - statusDonut   : distribusi status tugas (task-service.computeTaskStats().byStatus)
- *   - progressChart : tugas dibuat vs selesai per hari (task-service.getActivitySeries)
+ * Dua "slide" grafik yang ditampilkan bergantian oleh components/chart-carousel.js:
+ *   - categoryDonutSlide : jumlah tugas per kategori buatan pengguna (angka satuan, tanpa persen)
+ *   - progressSlide      : tugas dibuat vs selesai per hari (task-service.getActivitySeries)
  * Dibuat dengan HTML/CSS + SVG sederhana (tanpa library chart).
  */
 import { html } from '../utils/dom-utils.js';
-import { STATUSES } from '../data/constants.js';
 import { getWeekdayShort, formatShortDate } from '../utils/date-utils.js';
 
-/** Donut SVG: lingkaran r=15.915 berkeliling tepat 100, sehingga panjang busur = persen. */
-export function statusDonut(stats) {
+/** Donut SVG: lingkaran r=15.915 berkeliling tepat 100, sehingga panjang busur = persen (hanya untuk geometri). */
+export function categoryDonutSlide(stats) {
   let offset = 25; // mulai dari jam 12
-  const segments = STATUSES.map((status) => {
-    const count = stats.byStatus[status.id];
-    const pct = stats.total ? (count / stats.total) * 100 : 0;
-    const segment = { status, count, pct, dashoffset: offset };
+  const segments = stats.items.map((item) => {
+    const pct = stats.total ? (item.count / stats.total) * 100 : 0;
+    const segment = { item, pct, dashoffset: offset };
     offset -= pct;
     return segment;
   });
+  const summary = stats.items.length ? stats.items.map((item) => `${item.count} ${item.name}`).join(', ') : 'no categories yet';
+
   return html`
-    <section class="px-panel stats-card" aria-labelledby="donut-title">
-      <h3 class="px-panel__title font-pixel" id="donut-title">Task Status Distribution</h3>
+    <div class="chart-slide" id="chart-slide-0" role="group" aria-roledescription="slide" aria-label="1 of 2: Task status distribution">
+      <h3 class="px-panel__title font-pixel chart-slide__title">Task Status Distribution</h3>
       <div class="donut-wrap">
-        <div class="donut" role="img" aria-label="${stats.total} tasks: ${segments.map((s) => `${s.count} ${s.status.label}`).join(', ')}">
+        <div class="donut" role="img" aria-label="${stats.total} tasks: ${summary}">
           <svg viewBox="0 0 42 42" class="donut__svg" shape-rendering="crispEdges" aria-hidden="true">
             <circle class="donut__track" cx="21" cy="21" r="15.915" fill="none" stroke-width="6" />
             ${segments.filter((s) => s.pct > 0).map(
-              (s) => html`<circle class="donut__seg tone-${s.status.color}" cx="21" cy="21" r="15.915" fill="none" stroke-width="6" stroke-dasharray="${s.pct} ${100 - s.pct}" stroke-dashoffset="${s.dashoffset}" />`,
+              (s) => html`<circle class="donut__seg tone-${s.item.color}" cx="21" cy="21" r="15.915" fill="none" stroke-width="6" stroke-dasharray="${s.pct} ${100 - s.pct}" stroke-dashoffset="${s.dashoffset}" />`,
             )}
           </svg>
           <div class="donut__center"><span class="font-pixel donut__total">${stats.total}</span><span class="donut__sub">Tasks</span></div>
         </div>
-        <ul class="legend">
-          ${segments.map(
-            (s) => html`<li><span class="legend__swatch tone-${s.status.color}"></span><span class="legend__name">${s.status.label}</span><span class="legend__value">${s.count} <span class="legend__pct">(${Math.round(s.pct)}%)</span></span></li>`,
-          )}
-        </ul>
+        <div class="legend-wrap">
+          ${stats.items.length
+            ? html`<ul class="legend">
+                ${stats.items.map(
+                  (item) => html`<li><span class="legend__swatch tone-${item.color}"></span><span class="legend__name ${item.isNone ? 'is-none' : ''}">${item.name}</span><span class="legend__value font-pixel">${item.count}</span></li>`,
+                )}
+              </ul>`
+            : html`<p class="legend__empty">No categories yet. Type one in the Category field when you add a schedule.</p>`}
+        </div>
       </div>
-    </section>
+    </div>
   `;
 }
 
-export function progressChart(series, range) {
+export function progressSlide(series, range) {
   const max = Math.max(1, ...series.flatMap((entry) => [entry.created, entry.completed]));
   return html`
-    <section class="px-panel stats-card" aria-labelledby="chart-title">
-      <h3 class="px-panel__title font-pixel" id="chart-title">Progress Chart</h3>
+    <div class="chart-slide" id="chart-slide-1" role="group" aria-roledescription="slide" aria-label="2 of 2: Progress chart">
+      <h3 class="px-panel__title font-pixel chart-slide__title">Progress Chart</h3>
       <ul class="legend legend--inline">
         <li><span class="legend__swatch tone-blue"></span> Created</li>
         <li><span class="legend__swatch tone-green"></span> Completed</li>
+        <li class="legend__range">${range.label}</li>
       </ul>
       <div class="bars" role="img" aria-label="Tasks created and completed per day, ${range.label.toLowerCase()}. ${series.map((e) => `${formatShortDate(e.dateKey)}: ${e.created} created, ${e.completed} completed`).join('; ')}">
         <div class="bars__scale" aria-hidden="true"><span>${max}</span><span>${Math.round(max / 2)}</span><span>0</span></div>
@@ -66,6 +71,6 @@ export function progressChart(series, range) {
           )}
         </div>
       </div>
-    </section>
+    </div>
   `;
 }
