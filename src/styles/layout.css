@@ -215,6 +215,10 @@ body.modal-open {
   }
   .dash__charts > .stats-card,
   .dash__charts > .notes { min-height: 0; overflow: hidden; }
+  /* di kotak 16rem: donut & legenda diperkecil agar semuanya muat tanpa menggulir halaman */
+  .chart-carousel__viewport { min-height: 0; }
+  .chart-carousel .donut { --donut-size: 6.75rem; }
+  .chart-carousel .legend-wrap .legend { max-height: 6.6rem; }
  
   /* Kalender mengisi tinggi baris; sel bulan membagi sisa tinggi sama rata */
   .calendar {
