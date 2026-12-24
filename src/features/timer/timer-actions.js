@@ -13,9 +13,9 @@ import { delegate } from '../../utils/dom-utils.js';
 import { getTodayKey } from '../../utils/date-utils.js';
 import { showToast } from '../../components/toast.js';
 import {
-  TIMER_MODES, SESSIONS_PER_ROUND, URGENT_SECONDS,
-  createTimer, normalizeTimer, startTimer, pauseTimer, resetTimer, setTimerMode, toggleMute,
-  tickTimer, getNextMode, getSessionsToday, getRemainingSeconds, getProgress, formatClock,
+  TIMER_MODES, URGENT_SECONDS,
+  createTimer, normalizeTimer, startTimer, pauseTimer, resetTimer, setTimerMode, toggleMute, startFocusFor,
+  tickTimer, getNextMode, getRemainingSeconds, getProgress, formatClock, formatDuration, durationUntil,
 } from '../../services/timer-service.js';
 
 export const TIMER_STORAGE_KEY = 'pixelschedule.timer.v1';
@@ -105,12 +105,10 @@ function syncView(force = false) {
   if (!root) return;
 
   const now = Date.now();
-  const today = getTodayKey();
   const seconds = getRemainingSeconds(timer, now);
   const urgent = timer.status === 'running' && seconds <= URGENT_SECONDS;
   const segments = Math.floor(getProgress(timer, now) * SEGMENTS);
-  const sessions = getSessionsToday(timer, today);
-  const signature = [timer.mode, timer.status, seconds, urgent, segments, sessions, timer.muted].join('|');
+  const signature = [timer.mode, timer.status, seconds, urgent, segments, timer.muted].join('|');
   if (!force && root === lastRoot && signature === lastSignature) return;
   lastRoot = root;
   lastSignature = signature;
@@ -126,10 +124,17 @@ function syncView(force = false) {
   root.style.setProperty('--seg', String(segments));
 
   const digits = root.querySelector('[data-timer-digits]');
-  const [minutes, secs] = clock.split(':');
+  const parts = clock.split(':');
+  const [hours, minutes, secs] = parts.length === 3 ? parts : ['', ...parts];
+  const hourEl = digits?.querySelector('[data-timer-hour]');
+  const hourColon = digits?.querySelector('[data-timer-hour-colon]');
+  if (hourEl) hourEl.hidden = !hours;
+  if (hourColon) hourColon.hidden = !hours;
+  setText(hourEl, hours);
   setText(digits?.querySelector('[data-timer-min]'), minutes);
   setText(digits?.querySelector('[data-timer-sec]'), secs);
-  setAttr(digits, 'aria-label', `${Math.floor(seconds / 60)} minutes ${seconds % 60} seconds left`);
+  setAttr(digits, 'data-long', hours ? 'true' : 'false');
+  setAttr(digits, 'aria-label', `${Math.floor(seconds / 3600)} hours ${Math.floor((seconds % 3600) / 60)} minutes ${seconds % 60} seconds left`);
 
   const modeLabel = TIMER_MODES[timer.mode].label;
   setText(root.querySelector('[data-timer-label]'), timer.status === 'running' ? modeLabel : STATUS_LABEL[timer.status]);
@@ -140,12 +145,6 @@ function syncView(force = false) {
 
   const toggle = root.querySelector('[data-action="timer-toggle"]');
   setText(toggle, { idle: 'START', running: 'PAUSE', paused: 'RESUME', done: 'NEXT' }[timer.status]);
-
-  // Bintang: sesi FOCUS hari ini dalam satu putaran (4 bintang), plus total.
-  const lit = sessions === 0 ? 0 : ((sessions - 1) % SESSIONS_PER_ROUND) + 1;
-  root.querySelectorAll('.timer__star').forEach((star, i) => star.classList.toggle('is-on', i < lit));
-  setText(root.querySelector('.timer__count'), `x${sessions}`);
-  setAttr(root.querySelector('.timer__stars'), 'aria-label', `Focus sessions completed today: ${sessions}`);
 
   const mute = root.querySelector('[data-action="timer-mute"]');
   setAttr(mute, 'aria-pressed', timer.muted ? 'true' : 'false');
@@ -174,6 +173,66 @@ function flip() {
   window.setTimeout(() => glass.classList.remove('is-flip'), 520);   // selesai -> jangan ikut animasi saat status berganti
 }
 
+/* ---- popup jam: atur fokus dari sekarang sampai jam tertentu ------------------------------ */
+
+/** Isi kolom UNTIL disimpan di sini agar tidak hilang saat dashboard digambar ulang. */
+let popupOpen = false;
+let untilValue = '';
+
+const pad2 = (n) => String(n).padStart(2, '0');
+const toHHMM = (date) => `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+
+function syncPopup() {
+  const root = document.querySelector('.timer');
+  const pop = root?.querySelector('[data-timer-pop]');
+  if (!pop) return;
+  const button = root.querySelector('[data-action="timer-clock"]');
+  if (pop.hidden === popupOpen) pop.hidden = !popupOpen;
+  setAttr(button, 'aria-expanded', popupOpen ? 'true' : 'false');
+  root.classList.toggle('is-clock-open', popupOpen);
+  if (!popupOpen) return;
+
+  const now = Date.now();
+  setText(pop.querySelector('[data-timer-now]'), toHHMM(new Date(now)));
+  const input = pop.querySelector('[data-timer-until]');
+  if (input && input.value !== untilValue) input.value = untilValue;
+
+  const result = durationUntil(now, untilValue);
+  const info = pop.querySelector('[data-timer-pop-info]');
+  const set = pop.querySelector('[data-action="timer-until-set"]');
+  let text = 'Pick an end time';
+  if (result.ok) text = `FOCUS ${formatDuration(result.durationMs)} (until ${untilValue})`;
+  else if (result.reason === 'past') text = 'Pick a time later than now';
+  setText(info, text);
+  pop.classList.toggle('is-invalid', !result.ok && result.reason === 'past');
+  if (set) set.disabled = !result.ok;
+}
+
+function openPopup() {
+  popupOpen = true;
+  if (!untilValue) untilValue = toHHMM(new Date(Date.now() + 30 * 60_000));
+  syncPopup();
+  document.querySelector('[data-timer-until]')?.focus();
+}
+
+function closePopup({ restoreFocus = false } = {}) {
+  if (!popupOpen) return;
+  popupOpen = false;
+  syncPopup();
+  if (restoreFocus) document.querySelector('[data-action="timer-clock"]')?.focus();
+}
+
+function applyUntil() {
+  const now = Date.now();
+  const result = durationUntil(now, untilValue);
+  if (!result.ok) return;
+  prepareAudio();
+  update(startFocusFor(timer, result.durationMs, now), { announceText: `Focus until ${untilValue}` });
+  flip();
+  showToast({ type: 'success', message: `Focus until ${untilValue}`, detail: `${formatDuration(result.durationMs)} from now` });
+  closePopup();
+}
+
 /* ---- alur utama ----------------------------------------------------------------------- */
 
 function handleFinished() {
@@ -195,6 +254,7 @@ function update(next, { announceText } = {}) {
 }
 
 function onTick() {
+  if (popupOpen) syncPopup();
   if (timer.status === 'running') {
     const result = tickTimer(timer, Date.now(), getTodayKey());
     if (result.finished) {
@@ -231,13 +291,38 @@ export function bindTimerActions(root) {
     }
   });
 
+  delegate(root, 'click', '[data-action="timer-clock"]', () => (popupOpen ? closePopup() : openPopup()));
+  delegate(root, 'click', '[data-action="timer-until-close"]', () => closePopup({ restoreFocus: true }));
+  delegate(root, 'click', '[data-action="timer-until-set"]', applyUntil);
+  delegate(root, 'click', '[data-action="timer-until-add"]', (_event, element) => {
+    const target = new Date(Date.now() + Number(element.dataset.minutes) * 60_000);
+    if (target.getSeconds() > 0 || target.getMilliseconds() > 0) target.setMinutes(target.getMinutes() + 1, 0, 0);
+    if (target.getDate() !== new Date().getDate()) target.setHours(23, 59, 0, 0);   // hanya sampai akhir hari ini
+    untilValue = toHHMM(target);
+    syncPopup();
+  });
+  delegate(root, 'input', '[data-timer-until]', (_event, element) => {
+    untilValue = element.value;
+    syncPopup();
+  });
+  delegate(root, 'keydown', '[data-timer-pop]', (event) => {
+    if (event.key === 'Escape') { event.stopPropagation(); closePopup({ restoreFocus: true }); }
+    if (event.key === 'Enter' && event.target.matches('[data-timer-until]')) { event.preventDefault(); applyUntil(); }
+  });
+  // klik di luar popup menutupnya
+  document.addEventListener('click', (event) => {
+    if (!popupOpen || !(event.target instanceof Element)) return;
+    if (event.target.closest('[data-timer-pop], [data-action="timer-clock"]')) return;
+    closePopup();
+  });
+
   delegate(root, 'click', '[data-action="timer-reset"]', () => {
     update(resetTimer(timer), { announceText: 'Timer reset' });
     flip();
   });
 
   delegate(root, 'click', '[data-action="timer-mode"]', (_event, element) => {
-    if (element.dataset.mode === timer.mode && timer.status === 'idle') return;
+    if (element.dataset.mode === timer.mode && timer.status === 'idle' && !timer.custom) return;
     update(setTimerMode(timer, element.dataset.mode), { announceText: `${TIMER_MODES[element.dataset.mode].label} mode` });
     flip();
   });
@@ -248,7 +333,7 @@ export function bindTimerActions(root) {
 
   // Dashboard digambar ulang (task berubah, pergantian menit, ...): panel timer baru harus disinkronkan.
   const page = document.getElementById('page');
-  if (page) new MutationObserver(() => syncView(true)).observe(page, { childList: true });
+  if (page) new MutationObserver(() => { syncView(true); syncPopup(); }).observe(page, { childList: true });
 
   window.setInterval(onTick, TICK_MS);
   document.addEventListener('visibilitychange', onTick);
