@@ -93,7 +93,7 @@ await scenario('Task (tanpa jam): kolom kosong boleh disimpan, simpan lengkap, b
   await openForm(page);
   await page.fill('#schedule-title', 'Belajar Python');
   await page.fill('#schedule-description', 'Bab 1');
-  await page.selectOption('#schedule-category', 'Learning');
+  await page.fill('#schedule-category', 'Learning'); // kategori diketik pengguna -> dibuat otomatis bila baru
   await page.fill('#schedule-date', '2026-12-30');
   await page.locator('[data-modal-action="add-subtask"]').click();
   await page.locator('[data-sub-title]').first().fill('Install');
@@ -231,4 +231,3 @@ await browser.close();
 const failed = results.filter((r) => !r).length;
 console.log(`\n${results.length - failed}/${results.length} skenario lulus`);
 process.exit(failed ? 1 : 0);
-
