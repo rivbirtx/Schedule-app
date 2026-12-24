@@ -27,9 +27,10 @@
  */
 
 import {
-  STATUS_IDS, CATEGORY_IDS, EVENT_COLORS, DEFAULT_CATEGORY,
+  STATUS_IDS, EVENT_COLORS, CATEGORY_COLORS, LEGACY_CATEGORY_COLORS, LEGACY_NO_CATEGORY,
   NOTE_COLORS, NOTES_MAX, LIMITS, SCHEMA_VERSION,
 } from '../data/constants.js';
+import { cleanCategoryName, findCategory, nextCategoryColor } from '../services/category-service.js';
 import { isValidDateKey, isValidTime, timeToMinutes } from './date-utils.js';
 import { generateId } from './id-generator.js';
 
@@ -74,7 +75,7 @@ export function validateTaskInput(input) {
       title,
       description: String(input.description ?? '').trim().slice(0, LIMITS.DESCRIPTION_MAX),
       status,
-      category: CATEGORY_IDS.includes(input.category) ? input.category : DEFAULT_CATEGORY,
+      category: cleanCategoryName(input.category), // '' = tanpa kategori; keberadaannya dijamin task-service
       dueDate,
       subtasks,
     },
@@ -136,6 +137,40 @@ export function validateNoteInput(input) {
 // Sanitasi data dari LocalStorage
 // ---------------------------------------------------------------------------
 
+/** Kategori "Other" dari versi lama berarti tanpa kategori. */
+function legacyCategory(value) {
+  const name = cleanCategoryName(value);
+  return name === LEGACY_NO_CATEGORY ? '' : name;
+}
+
+function sanitizeCategories(rawList) {
+  const categories = [];
+  (Array.isArray(rawList) ? rawList : []).forEach((raw) => {
+    const name = cleanCategoryName(isPlainObject(raw) ? raw.name : '');
+    if (!name || findCategory(categories, name) || categories.length >= LIMITS.CATEGORIES_MAX) return;
+    categories.push({ name, color: CATEGORY_COLORS.includes(raw.color) ? raw.color : nextCategoryColor(categories) });
+  });
+  return categories;
+}
+
+/**
+ * Pastikan setiap kategori yang dipakai tugas ada di daftar kategori. Data lama (sebelum kategori buatan
+ * pengguna) hanya menyimpan nama kategori di tugas: nama itu dijadikan kategori agar tidak ada data hilang.
+ */
+function reconcileCategories(tasks, categories) {
+  const list = [...categories];
+  const fixed = tasks.map((task) => {
+    if (!task.category) return task;
+    let found = findCategory(list, task.category);
+    if (!found && list.length < LIMITS.CATEGORIES_MAX) {
+      found = { name: task.category, color: LEGACY_CATEGORY_COLORS[task.category] ?? nextCategoryColor(list) };
+      list.push(found);
+    }
+    return task.category === (found?.name ?? '') ? task : { ...task, category: found?.name ?? '' };
+  });
+  return { tasks: fixed, categories: list };
+}
+
 function sanitizeTask(raw) {
   if (!isPlainObject(raw) || typeof raw.id !== 'string' || !raw.id) return null;
   const title = cleanText(raw.title, LIMITS.TITLE_MAX);
@@ -154,7 +189,7 @@ function sanitizeTask(raw) {
     title,
     description: String(raw.description ?? '').slice(0, LIMITS.DESCRIPTION_MAX),
     status: STATUS_IDS.includes(raw.status) ? raw.status : 'todo',
-    category: CATEGORY_IDS.includes(raw.category) ? raw.category : DEFAULT_CATEGORY,
+    category: legacyCategory(raw.category),
     dueDate: isValidDateKey(raw.dueDate) ? raw.dueDate : '',
     subtasks,
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date(0).toISOString(),
@@ -209,5 +244,13 @@ export function sanitizeState(raw) {
   if (tasks.length !== raw.tasks.length) problems.push(`${raw.tasks.length - tasks.length} invalid task(s) dropped`);
   if (events.length !== raw.events.length) problems.push(`${raw.events.length - events.length} invalid event(s) dropped`);
 
-  return { state: { schemaVersion: SCHEMA_VERSION, tasks, events, notes }, problems };
+  const reconciled = reconcileCategories(tasks, sanitizeCategories(raw.categories));
+  // kategori tanpa tugas (sisa versi lama) dibuang: kategori hanya ada selama dipakai
+  const usedNames = new Set(reconciled.tasks.map((task) => task.category));
+  reconciled.categories = reconciled.categories.filter((category) => usedNames.has(category.name));
+
+  return {
+    state: { schemaVersion: SCHEMA_VERSION, tasks: reconciled.tasks, events, categories: reconciled.categories, notes },
+    problems,
+  };
 }
