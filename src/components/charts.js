@@ -17,6 +17,7 @@ export function categoryDonutSlide(stats) {
     offset -= pct;
     return segment;
   });
+  const maxCount = Math.max(1, ...stats.items.map((item) => item.count));
   const summary = stats.items.length ? stats.items.map((item) => `${item.count} ${item.name}`).join(', ') : 'no categories yet';
 
   return html`
@@ -27,8 +28,9 @@ export function categoryDonutSlide(stats) {
           <svg viewBox="0 0 42 42" class="donut__svg" shape-rendering="crispEdges" aria-hidden="true">
             <circle class="donut__track" cx="21" cy="21" r="15.915" fill="none" stroke-width="6" />
             ${segments.filter((s) => s.pct > 0).map(
-              (s) => html`<circle class="donut__seg tone-${s.item.color}" cx="21" cy="21" r="15.915" fill="none" stroke-width="6" stroke-dasharray="${s.pct} ${100 - s.pct}" stroke-dashoffset="${s.dashoffset}" />`,
+              (s, index) => html`<circle class="donut__seg tone-${s.item.color}" style="--len: ${s.pct}; --i: ${index}" cx="21" cy="21" r="15.915" fill="none" stroke-width="6" stroke-dasharray="${s.pct} ${100 - s.pct}" stroke-dashoffset="${s.dashoffset}"><title>${s.item.name}: ${s.item.count}</title></circle>`,
             )}
+            <circle class="donut__orbit" cx="21" cy="21" r="20" fill="none" stroke-width="0.7" stroke-dasharray="1.2 2.4" />
           </svg>
           <div class="donut__center"><span class="font-pixel donut__total">${stats.total}</span><span class="donut__sub">Tasks</span></div>
         </div>
@@ -36,7 +38,7 @@ export function categoryDonutSlide(stats) {
           ${stats.items.length
             ? html`<ul class="legend">
                 ${stats.items.map(
-                  (item) => html`<li><span class="legend__swatch tone-${item.color}"></span><span class="legend__name ${item.isNone ? 'is-none' : ''}">${item.name}</span><span class="legend__value font-pixel">${item.count}</span></li>`,
+                  (item, index) => html`<li class="tone-${item.color}" style="--i: ${index}"><span class="legend__swatch"></span><span class="legend__name ${item.isNone ? 'is-none' : ''}">${item.name}</span><span class="legend__meter" aria-hidden="true"><i style="--fill: ${(item.count / maxCount) * 100}%"></i></span><span class="legend__value font-pixel">${item.count}</span></li>`,
                 )}
               </ul>`
             : html`<p class="legend__empty">No categories yet. Type one in the Category field when you add a schedule.</p>`}
@@ -60,8 +62,8 @@ export function progressSlide(series, range) {
         <div class="bars__scale" aria-hidden="true"><span>${max}</span><span>${Math.round(max / 2)}</span><span>0</span></div>
         <div class="bars__plot">
           ${series.map(
-            (entry) => html`
-              <div class="bars__col" title="${formatShortDate(entry.dateKey)}: ${entry.created} created, ${entry.completed} completed">
+            (entry, index) => html`
+              <div class="bars__col" style="--i: ${index}" title="${formatShortDate(entry.dateKey)}: ${entry.created} created, ${entry.completed} completed">
                 <div class="bars__pair">
                   <span class="bar tone-blue" style="height: ${(entry.created / max) * 100}%"></span>
                   <span class="bar tone-green" style="height: ${(entry.completed / max) * 100}%"></span>
