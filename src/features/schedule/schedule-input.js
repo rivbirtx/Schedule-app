@@ -11,13 +11,13 @@
  *   - Judul kosong -> "Untitled".
  *   - Event: tanggal kosong -> tanggal bawaan (tanggal terpilih); salah satu jam kosong -> dilengkapi
  *     (durasi 1 jam); kedua jam kosong -> 09:00-10:00.
- *   - Task: tanggal kosong = tanpa deadline; kategori kosong -> kategori bawaan.
+ *   - Task: tanggal kosong = tanpa deadline; kategori kosong = tanpa kategori.
  */
 import { isValidTime, timeToMinutes } from '../../utils/date-utils.js';
 
 export const DEFAULT_TITLE = 'Untitled';
 export const DEFAULT_EVENT_TIMES = Object.freeze({ startTime: '09:00', endTime: '10:00' });
-const DEFAULTp_DURATION_MIN = 60;
+const DEFAULT_DURATION_MIN = 60;
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const minutesToTime = (minutes) => `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
@@ -49,6 +49,7 @@ export function buildScheduleInput(raw, { kind = null, defaultDate = '', status 
         description: raw.description ?? '',
         status,
         category: raw.category,
+        categoryColor: raw.categoryColor,
         dueDate: date,
         subtasks: raw.subtasks ?? [],
       },
