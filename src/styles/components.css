@@ -572,6 +572,19 @@
 .chart-dot[aria-current="true"]::before { background: var(--color-yellow); border-color: #000; box-shadow: 0 0 0 2px var(--color-yellow-dark, #a16207); }
 .chart-dot:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 1px; }
 
+/* judul slide: kursor pixel berkedip */
+.chart-slide__title::after {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.8rem;
+  margin-left: 0.4rem;
+  vertical-align: -0.1rem;
+  background: var(--color-cyan);
+  box-shadow: 0 0 8px var(--color-cyan);
+  animation: cursor-blink 1s steps(1, end) infinite;
+}
+
 /* donut per kategori */
 .donut-wrap { flex: 1; min-height: 0; display: flex; align-items: center; gap: 1.25rem; padding: 0; }
 .donut { --donut-size: 9rem; position: relative; width: var(--donut-size); height: var(--donut-size); flex: none; filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.25)); }
@@ -618,35 +631,75 @@
 .legend--inline .legend__swatch { margin-right: 0.35rem; }
 .legend__range { margin-left: auto; font-family: var(--font-pixel); font-size: 0.5rem; color: var(--color-muted); }
 
-/* progress chart: tinggi batang mengikuti sisa ruang panel */
-.bars { flex: 1; min-height: 6rem; display: flex; gap: 0.5rem; }
-.bars__scale { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 1.25rem; color: var(--color-muted); font-family: var(--font-pixel); font-size: 0.5rem; text-align: right; }
-.bars__plot { position: relative; flex: 1; display: flex; align-items: stretch; gap: 0.3rem; min-width: 0; }
-.bars__plot::after {                                  /* garis pemindai yang menyapu grafik */
+/* progress chart: grafik garis pixel; tinggi mengikuti sisa ruang panel */
+.lines { flex: 1; min-height: 6rem; display: flex; gap: 0.5rem; padding-top: 0.3rem; }
+.lines__scale { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 1.25rem; color: var(--color-muted); font-family: var(--font-pixel); font-size: 0.5rem; text-align: right; }
+.lines__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.lines__plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  border-bottom: 2px solid var(--color-line);
+  background:
+    repeating-linear-gradient(0deg, transparent 0 calc(25% - 1px), rgba(51, 65, 85, 0.45) calc(25% - 1px) 25%),
+    repeating-linear-gradient(90deg, transparent 0 calc(100% / 7 - 1px), rgba(51, 65, 85, 0.25) calc(100% / 7 - 1px) calc(100% / 7));
+}
+.lines__plot::after {                                  /* garis pemindai yang menyapu grafik */
   content: '';
   position: absolute;
-  top: 0; bottom: 1.25rem; left: 0;
+  top: 0; bottom: 0; left: 0;
   width: 3px;
   background: var(--color-cyan);
   box-shadow: 0 0 10px var(--color-cyan), -6px 0 12px rgba(34, 211, 238, 0.35);
   opacity: 0;
   pointer-events: none;
 }
-.bars__col { flex: 1; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; transition: transform 90ms steps(2); }
-.bars__col:hover { transform: translateY(-2px); }
-.bars__col:hover .bar { filter: brightness(1.25) drop-shadow(0 0 4px var(--tone)); }
-.bars__col:hover .bars__label { color: var(--color-yellow); }
-.bars__pair { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 2px; border-bottom: 2px solid var(--color-line); background: repeating-linear-gradient(0deg, transparent 0 calc(25% - 1px), rgba(51, 65, 85, 0.45) calc(25% - 1px) 25%); }
-.bar { position: relative; display: block; flex: 1; min-height: 0; overflow: hidden; background: var(--tone); border: 2px solid #000; border-bottom: 0; box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.25); transform-origin: 50% 100%; }
-.bar::after {                                         /* kilau yang naik-turun di batang */
-  content: '';
-  position: absolute;
-  left: 0; right: 0; top: 0;
-  height: 30%;
-  background: linear-gradient(rgba(255, 255, 255, 0.4), transparent);
-  opacity: 0;
+.lines__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.lines__line {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 3;
+  stroke-linejoin: miter;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px var(--tone));
 }
-.bars__label { height: 0.9rem; color: var(--color-muted); font-size: 0.5625rem; font-family: var(--font-pixel); text-align: center; white-space: nowrap; transition: color 90ms steps(2); }
+.lines__area { fill: var(--tone); opacity: 0.1; stroke: none; }
+.lines__col { position: relative; flex: 1; min-width: 0; }
+.lines__col:hover { background: rgba(34, 211, 238, 0.07); box-shadow: inset 2px 0 0 rgba(34, 211, 238, 0.35), inset -2px 0 0 rgba(34, 211, 238, 0.35); }
+.lines__dot {                                           /* titik data = kotak pixel */
+  position: absolute;
+  left: 50%;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin: 0 0 -0.3rem -0.3rem;
+  background: var(--tone);
+  border: 2px solid #000;
+  box-shadow: 0 0 6px var(--tone);
+  transition: transform 90ms steps(2);
+}
+.lines__col:hover .lines__dot { transform: scale(1.4); }
+.lines__tip {
+  position: absolute;
+  top: 0.2rem;
+  left: 50%;
+  z-index: 5;
+  display: none;
+  padding: 0.25rem 0.45rem;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.5rem;
+  color: var(--color-ink);
+  background: var(--color-surface-2);
+  border: 2px solid var(--color-cyan);
+  box-shadow: 3px 3px 0 #000;
+}
+.lines__col:first-child .lines__tip { left: 0; transform: none; }
+.lines__col:last-child .lines__tip { left: auto; right: 0; transform: none; }
+.lines__col:hover .lines__tip { display: block; }
+.lines__labels { display: flex; height: 0.9rem; }
+.lines__label { flex: 1; min-width: 0; color: var(--color-muted); font-size: 0.5625rem; font-family: var(--font-pixel); text-align: center; white-space: nowrap; }
 
 /* ---- Animasi: dijalankan ulang setiap slide aktif (selector baru cocok saat data-slide berubah) ---- */
 @keyframes cursor-blink { 50% { opacity: 0; } }
@@ -655,8 +708,10 @@
 @keyframes pop-in { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes row-in { from { transform: translateX(-14px); opacity: 0; } }
 @keyframes meter-fill { from { transform: scaleX(0); } }
-@keyframes bar-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@keyframes bar-shine { 0%, 70%, 100% { opacity: 0; transform: translateY(0); } 80% { opacity: 1; } 95% { opacity: 0; transform: translateY(230%); } }
+@keyframes line-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes area-in { from { opacity: 0; } }
+@keyframes dot-pop { 0% { transform: scale(0); } 70% { transform: scale(1.5); } 100% { transform: scale(1); } }
+@keyframes dot-glow { 50% { box-shadow: 0 0 12px var(--tone), 0 0 0 2px var(--tone); } }
 @keyframes scan-sweep { 0% { left: 0; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { left: calc(100% - 3px); opacity: 0; } }
 @keyframes total-pulse { 0%, 88%, 100% { transform: scale(1); } 94% { transform: scale(1.15); } }
 
@@ -667,9 +722,10 @@
 .chart-carousel[data-slide="0"] .legend li { animation: row-in 0.45s steps(5, end) calc(0.25s + var(--i) * 0.1s) both; }
 .chart-carousel[data-slide="0"] .legend__meter > i { animation: meter-fill 0.7s steps(8, end) calc(0.45s + var(--i) * 0.1s) both; }
 
-.chart-carousel[data-slide="1"] .bar { animation: bar-rise 0.7s steps(8, end) calc(var(--i, 0) * 0.08s) both; }
-.chart-carousel[data-slide="1"] .bars__col .bar::after { animation: bar-shine 3.6s steps(10, end) calc(1s + var(--i, 0) * 0.15s) infinite; }
-.chart-carousel[data-slide="1"] .bars__plot::after { animation: scan-sweep 3.2s steps(24, end) 0.9s infinite; }
+.chart-carousel[data-slide="1"] .lines__line { stroke-dasharray: 100; animation: line-draw 1.1s steps(22, end) 0.15s both; }
+.chart-carousel[data-slide="1"] .lines__area { animation: area-in 0.6s steps(6, end) 1s both; }
+.chart-carousel[data-slide="1"] .lines__dot { animation: dot-pop 0.3s steps(3, end) calc(0.3s + var(--i, 0) * 0.14s) backwards, dot-glow 2.4s steps(2, end) calc(1.6s + var(--i, 0) * 0.2s) infinite; }
+.chart-carousel[data-slide="1"] .lines__plot::after { animation: scan-sweep 3.2s steps(24, end) 1.4s infinite; }
 
 /* ---- Pilihan warna untuk kategori baru di form Add Schedule ---- */
 .cat-colors { margin-top: 0.5rem; }
@@ -680,7 +736,7 @@
 @media (prefers-reduced-motion: reduce) {
   .chart-carousel__track { transition: none; }
   .chart-carousel *, .chart-carousel *::before, .chart-carousel *::after { animation: none !important; }
-  .bars__plot::after { display: none; }
+  .lines__plot::after { display: none; }
 }
 
 /* =============================================================================
