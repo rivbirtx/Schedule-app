@@ -37,7 +37,7 @@ body.reader-open { overflow: hidden; }
 .cover--add:hover { color: var(--color-yellow); border-color: var(--color-yellow); }
 
 /* Halaman kertas (daftar isi & materi) */
-.reader__paper { min-height: 100%; padding: 1.25rem clamp(0.9rem, 4vw, 2.5rem); background: #f5e9c8; color: #2a1c0a; border: 2px solid #000; box-shadow: var(--shadow-pixel); }
+.reader__paper { min-height: 100%; padding: 1.25rem clamp(0.9rem, 4vw, 2.5rem); background: #f5e9c8; color: #2a1c0a; border: 2px solid #000; box-shadow: var(--shadow-pixel); width: 100%; }
 .reader__paper input:focus-visible, .reader__paper textarea:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
 .reader__titlebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding-bottom: 0.6rem; margin-bottom: 1rem; border-bottom: 2px solid #b79b5c; }
 .reader__title-input { flex: 1; min-width: 10rem; background: transparent; border: 0; font-size: 1.35rem; font-weight: 700; color: inherit; }
