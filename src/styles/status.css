@@ -36,3 +36,12 @@
 @media (prefers-reduced-motion: reduce) {
   .status-badge, .status-badge i, .agenda__item--now .agenda__event, .agenda__item--now .agenda__dot, .task-row__delete .pixel-icon { animation: none !important; }
 }
+
+/* Daftar tugas & event pada tanggal yang diklik di kalender */
+.day-list__section + .day-list__section { margin-top: 1rem; }
+.day-list__heading { margin-bottom: 0.5rem; font-size: 0.6rem; color: var(--color-yellow); }
+.day-list { display: flex; flex-direction: column; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.day-list__item { display: flex; flex-direction: column; padding: 0.4rem 0.6rem; background: var(--color-surface-2); border: 2px solid var(--color-line); border-left: 5px solid var(--tone); }
+.day-list__meta, .day-list__empty { color: var(--color-muted); font-size: 0.6875rem; }
+.day-list__title { font-weight: 700; overflow-wrap: anywhere; }
+.day-list__title.is-done { color: var(--color-muted); text-decoration: line-through; }
