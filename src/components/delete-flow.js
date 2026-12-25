@@ -10,7 +10,7 @@ import { getState, removeTask, removeEvent } from '../state/app-state.js';
 import { confirmDialog } from './confirm-dialog.js';
 import { showToast } from './toast.js';
 
-export async function deleteTaskFlow(taskId) {
+export async function deleteTaskFlow(taskId, { beforeRemove } = {}) {
   const task = getState().tasks.find((item) => item.id === taskId);
   if (!task) return false;
   const confirmed = await confirmDialog({
@@ -18,12 +18,13 @@ export async function deleteTaskFlow(taskId) {
     message: `"${task.title}" will be removed.`,
   });
   if (!confirmed) return false;
+  await beforeRemove?.();
   removeTask(taskId);
   showToast({ type: 'success', message: 'Task deleted.' });
   return true;
 }
 
-export async function deleteEventFlow(eventId) {
+export async function deleteEventFlow(eventId, { beforeRemove } = {}) {
   const event = getState().events.find((item) => item.id === eventId);
   if (!event) return false;
   const confirmed = await confirmDialog({
@@ -31,6 +32,7 @@ export async function deleteEventFlow(eventId) {
     message: `"${event.title}" will be removed from the calendar.`,
   });
   if (!confirmed) return false;
+  await beforeRemove?.();
   removeEvent(eventId);
   showToast({ type: 'success', message: 'Event deleted.' });
   return true;
