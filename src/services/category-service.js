@@ -21,11 +21,6 @@ export function findCategory(categories, name) {
   return wanted ? categories.find((category) => sameName(category.name, wanted)) ?? null : null;
 }
 
-/** Warna kategori untuk badge/grafik; nama kosong atau tidak dikenal -> abu-abu. */
-export function getCategoryColor(categories, name) {
-  return findCategory(categories, name)?.color ?? 'muted';
-}
-
 /** Warna berikutnya dari palet: yang paling jarang dipakai dulu, supaya kategori baru mudah dibedakan. */
 export function nextCategoryColor(categories) {
   const usage = CATEGORY_COLORS.map((color) => categories.filter((category) => category.color === color).length);
