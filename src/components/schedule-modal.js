@@ -30,6 +30,7 @@ const FIELD_IDS = {
   title: 'schedule-title',
   date: 'schedule-date',
   dueDate: 'schedule-date',
+  dueTime: 'schedule-due-time',
   startTime: 'schedule-start',
   endTime: 'schedule-end',
   category: 'schedule-category',
@@ -73,6 +74,8 @@ function formMarkup(values, { heading, kind, showTimes, isEdit, categories }) {
             ${field('schedule-start', 'Start', html`<input class="px-input" id="schedule-start" name="startTime" type="time" value="${values.startTime}" />`)}
             ${field('schedule-end', 'End', html`<input class="px-input" id="schedule-end" name="endTime" type="time" value="${values.endTime}" />`)}
           </div>` : ''}
+
+        ${field('schedule-due-time', 'Deadline time (optional)', html`<input class="px-input" id="schedule-due-time" name="dueTime" type="time" value="${values.dueTime}" />`, 'data-for="task"')}
 
         ${field('schedule-category', 'Category', html`
           <input class="px-input" id="schedule-category" name="category" type="text" list="schedule-category-list" maxlength="${LIMITS.CATEGORY_NAME_MAX}" autocomplete="off" value="${values.category}" />
@@ -123,6 +126,7 @@ function readForm(form) {
   }));
   return {
     title: data.get('title'),
+    dueTime: data.get('dueTime') ?? '',
     date: data.get('date'),
     startTime: data.get('startTime') ?? '',
     endTime: data.get('endTime') ?? '',
@@ -167,9 +171,9 @@ export function openScheduleModal({ taskId = null, eventId = null, date = '', st
 
   // Saat mengedit, jenis dikunci. Saat menambah, jenis mengikuti isi form (lihat data-kind).
   const lockedKind = existingTask ? 'task' : existingEvent ? 'event' : null;
-  const base = { title: '', date, startTime: '', endTime: '', category: '', color: EVENT_COLORS[0], description: '', subtasks: [] };
+  const base = { title: '', date, startTime: '', endTime: '', dueTime: '', category: '', color: EVENT_COLORS[0], description: '', subtasks: [] };
   const values = existingTask
-    ? { ...base, title: existingTask.title, date: existingTask.dueDate, category: existingTask.category, description: existingTask.description, subtasks: existingTask.subtasks }
+    ? { ...base, title: existingTask.title, date: existingTask.dueDate, dueTime: existingTask.dueTime ?? '', category: existingTask.category, description: existingTask.description, subtasks: existingTask.subtasks }
     : existingEvent
       ? { ...base, title: existingEvent.title, date: existingEvent.date, startTime: existingEvent.startTime, endTime: existingEvent.endTime, color: existingEvent.color, description: existingEvent.notes }
       : base;
