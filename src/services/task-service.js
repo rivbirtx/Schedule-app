@@ -15,7 +15,7 @@ import { ensureCategory, pruneUnusedCategories } from './category-service.js';
 import { STATUSES } from '../data/constants.js';
 import { validateTaskInput } from '../utils/validation.js';
 import { generateId } from '../utils/id-generator.js';
-import { compareDateKeys, addDays, isoToDateKey } from '../utils/date-utils.js';
+import { compareDateKeys } from '../utils/date-utils.js';
 
 const findTask = (state, taskId) => state.tasks.find((task) => task.id === taskId);
 
@@ -186,27 +186,4 @@ export function computeTaskStats(tasks) {
 /** Tugas belum selesai yang melewati deadline. */
 export function isOverdue(task, todayKey) {
   return task.status !== 'done' && Boolean(task.dueDate) && compareDateKeys(task.dueDate, todayKey) < 0;
-}
-
-/**
- * Data grafik "Progress Chart": untuk setiap hari dalam `days` hari terakhir (berakhir hari ini),
- * berapa tugas yang dibuat dan berapa yang diselesaikan (tugas yang saat ini berstatus done).
- * @returns {{dateKey: string, created: number, completed: number}[]} urut dari yang terlama
- */
-export function getActivitySeries(tasks, todayKey, days) {
-  const series = Array.from({ length: days }, (_, index) => ({
-    dateKey: addDays(todayKey, index - (days - 1)),
-    created: 0,
-    completed: 0,
-  }));
-  const byDate = new Map(series.map((entry) => [entry.dateKey, entry]));
-  tasks.forEach((task) => {
-    const created = byDate.get(isoToDateKey(task.createdAt));
-    if (created) created.created += 1;
-    if (task.status === 'done') {
-      const completed = byDate.get(isoToDateKey(task.completedAt));
-      if (completed) completed.completed += 1;
-    }
-  });
-  return series;
 }
