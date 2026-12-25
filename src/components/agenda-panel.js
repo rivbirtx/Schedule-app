@@ -11,7 +11,7 @@ import { getStatus } from '../data/constants.js';
 import { icon } from './icons.js';
 import { emptyState } from './empty-state.js';
 import { statusBadge } from './status-badge.js';
-import { isOverdue } from '../services/task-service.js';
+import { getTaskStatus } from '../services/task-service.js';
 import { pixelCozyRoom } from './cozy-room.js';
 
 /** Animasi dekoratif "Pixel Cozy Room" di dasar panel (di bawah garis timeline). false = disembunyikan. */
@@ -33,15 +33,15 @@ function eventRow(event, ctx) {
 
 function deadlineRow(task, ctx) {
   const status = getStatus(task.status);
-  const late = isOverdue(task, ctx.todayKey);
+  const time = getTaskStatus(task, ctx);
   return html`
-    <li class="agenda__item ${late ? 'agenda__item--late' : ''}">
+    <li class="agenda__item ${time.id ? `agenda__item--${time.id}` : ''}">
       <span class="agenda__dot agenda__dot--square tone-${task.status === 'done' ? 'green' : 'red'}" aria-hidden="true"></span>
       <button type="button" class="agenda__event" data-action="edit-task" data-id="${task.id}" aria-label="Edit task ${task.title}, due this day, status ${status.label}">
-        <span class="agenda__time">Due · ${status.label}</span>
+        <span class="agenda__time">Due${task.dueTime ? ` ${task.dueTime}` : ''} · ${status.label}</span>
         <span class="agenda__title ${task.status === 'done' ? 'is-done' : ''}">${task.title}</span>
       </button>
-      ${late ? statusBadge({ id: 'late' }) : ''}
+      ${statusBadge(time)}
     </li>
   `;
 }
