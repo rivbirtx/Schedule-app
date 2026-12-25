@@ -54,7 +54,6 @@ function toolbar(ui) {
         <button type="button" class="icon-btn icon-btn--framed" data-action="cal-prev" aria-label="Previous ${view}">${icon('chevron-left', { size: 12 })}</button>
         <h2 class="cal-toolbar__label font-pixel" aria-live="polite">${getRangeLabel(view, date)}</h2>
         <button type="button" class="icon-btn icon-btn--framed" data-action="cal-next" aria-label="Next ${view}">${icon('chevron-right', { size: 12 })}</button>
-        <button type="button" class="px-btn px-btn--ghost px-btn--sm" data-action="cal-today">Today</button>
       </div>
     </div>
   `;
@@ -77,7 +76,7 @@ function monthCell({ dateKey, inMonth }, day, { todayKey, selected }) {
 
   return html`
     <button type="button" class="${classes}" data-action="cal-select-day" data-date="${dateKey}" data-focus-id="day-${dateKey}"
-      aria-pressed="${String(dateKey === selected)}" aria-haspopup="dialog" aria-label="${describeDay(dateKey, day)}. Add schedule" title="Add schedule on this date">
+      aria-pressed="${String(dateKey === selected)}" aria-haspopup="dialog" aria-label="${describeDay(dateKey, day)}. Show tasks and events" title="Show tasks and events">
       <span class="cal-cell__num">${getDayNumber(dateKey)}</span>
       <span class="cal-cell__marks" aria-hidden="true">
         ${bars.map((event) => html`<span class="cal-bar tone-${event.color}"><span class="cal-bar__text">${event.title}</span></span>`)}
@@ -150,7 +149,7 @@ function weekView(index, ui, ctx) {
         const empty = day.events.length + day.deadlines.length === 0;
         return html`
           <section class="${classes}" data-date="${dateKey}" aria-label="${describeDay(dateKey, day)}">
-            <button type="button" class="week-day__head" data-action="cal-select-day" data-date="${dateKey}" data-focus-id="day-${dateKey}" aria-pressed="${String(dateKey === ui.calendar.selected)}" aria-haspopup="dialog" title="Add schedule on this date">
+            <button type="button" class="week-day__head" data-action="cal-select-day" data-date="${dateKey}" data-focus-id="day-${dateKey}" aria-pressed="${String(dateKey === ui.calendar.selected)}" aria-haspopup="dialog" title="Show tasks and events">
               <span class="week-day__name font-pixel">${getWeekdayShort(dateKey)}</span>
               <span class="week-day__num">${getDayNumber(dateKey)}</span>
             </button>
