@@ -3,7 +3,7 @@
  *
  * Tugas file ini hanya "merangkai":
  *   1. memuat CSS                           (styles/input.css)
- *   2. memuat data                          (state/app-state.js -> LocalStorage atau data demo)
+ *   2. memuat data                          (state/app-state.js -> services/data-repository.js)
  *   3. memasang event listener SEKALI SAJA  (features/*)
  *   4. merender dashboard dari state, dan merender ulang setiap state berubah
  *
@@ -13,7 +13,7 @@
  *     -> features/*  (membaca atribut data-action pada elemen)
  *     -> state/app-state.js  (action: addTask, toggleTaskDone, ...)
  *     -> services/*          (aturan bisnis, mengembalikan state BARU)
- *     -> simpan ke LocalStorage + panggil subscriber
+ *     -> simpan lewat repository + panggil subscriber
  *     -> renderApp() di bawah (menggambar ulang dashboard dari state terbaru)
  *
  * DOM tidak pernah menjadi sumber data: tampilan selalu hasil gambar ulang dari state.
@@ -22,7 +22,7 @@ import './styles/input.css';
 
 import { createTimeContext } from './utils/date-utils.js';
 import { render, captureViewState, restoreViewState } from './utils/dom-utils.js';
-import { initApp, getState, getUi, subscribe, onNotice, reloadFromStorage, STORAGE_KEY } from './state/app-state.js';
+import { initApp, getState, getUi, subscribe, onNotice, watchExternalChanges } from './state/app-state.js';
 
 import { showToast } from './components/toast.js';
 import { renderDashboard } from './pages/dashboard.js';
@@ -53,10 +53,10 @@ function renderApp() {
   restoreViewState(document.body, snapshot);
 }
 
-function start() {
+async function start() {
   // Toast untuk pemberitahuan dari state (mis. error penyimpanan).
   onNotice(showToast);
-  initApp();
+  await initApp();
 
   // Pasang listener SEKALI di elemen induk (event delegation): tetap bekerja setelah render ulang.
   bindTaskActions(document.body);
@@ -69,10 +69,7 @@ function start() {
   subscribe(renderApp);
   renderApp();
 
-  // Tab lain mengubah data -> muat ulang di tab ini.
-  window.addEventListener('storage', (event) => {
-    if (event.key === STORAGE_KEY) reloadFromStorage();
-  });
+  watchExternalChanges();
 
   // Status SOON/NOW/LATE dan pergantian hari: periksa tiap 10 detik (DOM hanya diubah bila ada yang berubah) dan saat tab kembali aktif.
   setInterval(renderApp, 10_000);
