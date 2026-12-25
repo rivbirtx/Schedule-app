@@ -631,75 +631,15 @@
 .legend--inline .legend__swatch { margin-right: 0.35rem; }
 .legend__range { margin-left: auto; font-family: var(--font-pixel); font-size: 0.5rem; color: var(--color-muted); }
 
-/* progress chart: grafik garis pixel; tinggi mengikuti sisa ruang panel */
-.lines { flex: 1; min-height: 6rem; display: flex; gap: 0.5rem; padding-top: 0.3rem; }
-.lines__scale { display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 1.25rem; color: var(--color-muted); font-family: var(--font-pixel); font-size: 0.5rem; text-align: right; }
-.lines__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.3rem; }
-.lines__plot {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  border-bottom: 2px solid var(--color-line);
-  background:
-    repeating-linear-gradient(0deg, transparent 0 calc(25% - 1px), rgba(51, 65, 85, 0.45) calc(25% - 1px) 25%),
-    repeating-linear-gradient(90deg, transparent 0 calc(100% / 7 - 1px), rgba(51, 65, 85, 0.25) calc(100% / 7 - 1px) calc(100% / 7));
-}
-.lines__plot::after {                                  /* garis pemindai yang menyapu grafik */
-  content: '';
-  position: absolute;
-  top: 0; bottom: 0; left: 0;
-  width: 3px;
-  background: var(--color-cyan);
-  box-shadow: 0 0 10px var(--color-cyan), -6px 0 12px rgba(34, 211, 238, 0.35);
-  opacity: 0;
-  pointer-events: none;
-}
-.lines__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.lines__line {
-  fill: none;
-  stroke: var(--tone);
-  stroke-width: 3;
-  stroke-linejoin: miter;
-  stroke-linecap: square;
-  vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 3px var(--tone));
-}
-.lines__area { fill: var(--tone); opacity: 0.1; stroke: none; }
-.lines__col { position: relative; flex: 1; min-width: 0; }
-.lines__col:hover { background: rgba(34, 211, 238, 0.07); box-shadow: inset 2px 0 0 rgba(34, 211, 238, 0.35), inset -2px 0 0 rgba(34, 211, 238, 0.35); }
-.lines__dot {                                           /* titik data = kotak pixel */
-  position: absolute;
-  left: 50%;
-  width: 0.6rem;
-  height: 0.6rem;
-  margin: 0 0 -0.3rem -0.3rem;
-  background: var(--tone);
-  border: 2px solid #000;
-  box-shadow: 0 0 6px var(--tone);
-  transition: transform 90ms steps(2);
-}
-.lines__col:hover .lines__dot { transform: scale(1.4); }
-.lines__tip {
-  position: absolute;
-  top: 0.2rem;
-  left: 50%;
-  z-index: 5;
-  display: none;
-  padding: 0.25rem 0.45rem;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font-size: 0.5rem;
-  color: var(--color-ink);
-  background: var(--color-surface-2);
-  border: 2px solid var(--color-cyan);
-  box-shadow: 3px 3px 0 #000;
-}
-.lines__col:first-child .lines__tip { left: 0; transform: none; }
-.lines__col:last-child .lines__tip { left: auto; right: 0; transform: none; }
-.lines__col:hover .lines__tip { display: block; }
-.lines__labels { display: flex; height: 0.9rem; }
-.lines__label { flex: 1; min-width: 0; color: var(--color-muted); font-size: 0.5625rem; font-family: var(--font-pixel); text-align: center; white-space: nowrap; }
+/* progress chart: satu bar per tugas */
+.bars { flex: 1; min-height: 9rem; display: flex; gap: 0.5rem; padding-top: 0.3rem; }
+.bars__scale { display: flex; flex-direction: column; justify-content: space-between; padding: 0.55rem 0 1.15rem; color: var(--color-muted); font-size: 0.45rem; text-align: right; }
+.bars__list { flex: 1; min-width: 0; display: flex; gap: 0.7rem; margin: 0; padding: 0.8rem 0.2rem 0; list-style: none; overflow-x: auto; overflow-y: hidden; }
+.bars__item { flex: 1 0 3.2rem; max-width: 6rem; display: flex; flex-direction: column; gap: 0.3rem; min-height: 0; }
+.bars__track { position: relative; flex: 1; min-height: 0; background: repeating-linear-gradient(0deg, transparent 0 calc(20% - 1px), rgba(148, 163, 184, 0.25) calc(20% - 1px) 20%); border-bottom: 2px solid var(--color-line); }
+.bars__fill { position: absolute; left: 15%; right: 15%; bottom: 0; background: repeating-linear-gradient(0deg, var(--tone) 0 6px, rgba(0, 0, 0, 0.4) 6px 8px); box-shadow: 0 0 8px var(--tone); transform-origin: bottom; }
+.bars__value { position: absolute; top: -0.7rem; left: 0; right: 0; color: var(--color-yellow); font-size: 0.5rem; text-align: center; text-shadow: 2px 2px 0 #000; }
+.bars__label { height: 0.85rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--color-muted); font-size: 0.625rem; text-align: center; }
 
 /* ---- Animasi: dijalankan ulang setiap slide aktif (selector baru cocok saat data-slide berubah) ---- */
 @keyframes cursor-blink { 50% { opacity: 0; } }
@@ -707,12 +647,8 @@
 @keyframes orbit-spin { to { transform: rotate(360deg); } }
 @keyframes pop-in { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes row-in { from { transform: translateX(-14px); opacity: 0; } }
+@keyframes bar-grow { from { transform: scaleY(0); } }
 @keyframes meter-fill { from { transform: scaleX(0); } }
-@keyframes line-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
-@keyframes area-in { from { opacity: 0; } }
-@keyframes dot-pop { 0% { transform: scale(0); } 70% { transform: scale(1.5); } 100% { transform: scale(1); } }
-@keyframes dot-glow { 50% { box-shadow: 0 0 12px var(--tone), 0 0 0 2px var(--tone); } }
-@keyframes scan-sweep { 0% { left: 0; opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } 100% { left: calc(100% - 3px); opacity: 0; } }
 @keyframes total-pulse { 0%, 88%, 100% { transform: scale(1); } 94% { transform: scale(1.15); } }
 
 .chart-carousel[data-slide="0"] .donut__seg { animation: seg-draw 0.9s steps(14, end) calc(var(--i) * 0.18s) both; }
@@ -722,10 +658,8 @@
 .chart-carousel[data-slide="0"] .legend li { animation: row-in 0.45s steps(5, end) calc(0.25s + var(--i) * 0.1s) both; }
 .chart-carousel[data-slide="0"] .legend__meter > i { animation: meter-fill 0.7s steps(8, end) calc(0.45s + var(--i) * 0.1s) both; }
 
-.chart-carousel[data-slide="1"] .lines__line { stroke-dasharray: 100; animation: line-draw 1.1s steps(22, end) 0.15s both; }
-.chart-carousel[data-slide="1"] .lines__area { animation: area-in 0.6s steps(6, end) 1s both; }
-.chart-carousel[data-slide="1"] .lines__dot { animation: dot-pop 0.3s steps(3, end) calc(0.3s + var(--i, 0) * 0.14s) backwards, dot-glow 2.4s steps(2, end) calc(1.6s + var(--i, 0) * 0.2s) infinite; }
-.chart-carousel[data-slide="1"] .lines__plot::after { animation: scan-sweep 3.2s steps(24, end) 1.4s infinite; }
+.chart-carousel[data-slide="1"] .bars__fill { animation: bar-grow 0.8s steps(10, end) calc(var(--i) * 0.1s) both; }
+
 
 /* ---- Pilihan warna untuk kategori baru di form Add Schedule ---- */
 .cat-colors { margin-top: 0.5rem; }
@@ -736,7 +670,6 @@
 @media (prefers-reduced-motion: reduce) {
   .chart-carousel__track { transition: none; }
   .chart-carousel *, .chart-carousel *::before, .chart-carousel *::after { animation: none !important; }
-  .lines__plot::after { display: none; }
 }
 
 /* =============================================================================
