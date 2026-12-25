@@ -40,7 +40,7 @@ node tests/e2e/checklist.mjs        # checklist / subtask
   daftar. Semua subtask tercentang -> tugas otomatis selesai; uncentang -> kembali ke To Do. Tugas yang diselesaikan manual tidak ditimpa.
 - **Kalender**: tambah (lewat Add Schedule)/edit/hapus event; deadline tugas ditampilkan berbeda dari event; navigasi keyboard.
 - **Penyimpanan**: LocalStorage (`pixelschedule.v1`) dengan versi schema, validasi saat dimuat, dan cadangan otomatis
-  jika JSON rusak. Data demo hanya dimuat saat belum ada data.
+  jika JSON rusak.
 - **Notes (rak)**: catatan tampil sebagai buku di rak. Klik rak/buku -> efek masuk ke dalam rak, tulis catatan
   (simpan otomatis, 6 warna, hapus dengan konfirmasi, maks. 18). Saat keluar, buku ada di rak dan tersimpan di LocalStorage.
 - **Responsif** dan ramah keyboard; `prefers-reduced-motion` dihormati.
@@ -53,15 +53,36 @@ Schedule-app/
 ├── src/
 │   ├── main.js             titik masuk: inisialisasi + render
 │   ├── styles/             input · tokens · base · layout · components · utilities
-│   ├── data/               constants, demo-data, empty-state
+│   ├── data/               constants, empty-state
 │   ├── utils/              date-utils, dom-utils, validation, id-generator
-│   ├── services/           task · event · storage (aturan bisnis, murni)
+│   ├── services/           task · event · book (aturan bisnis, murni) · data-repository · storage · asset-store
 │   ├── state/              app-state
 │   ├── components/         task-list, charts, agenda, kalender, modal, toast, ikon
 │   ├── pages/              dashboard
 │   └── features/           tasks, calendar, notes, schedule (event delegation)
 └── tests/unit/             tes unit (node --test)
 ```
+
+## Menyambungkan backend
+
+Tampilan tidak pernah menyentuh penyimpanan data secara langsung. Ada dua pintu yang perlu diganti:
+
+| Data | File | Fungsi |
+|------|------|--------|
+| Tugas, event, kategori, buku | `src/services/data-repository.js` | `load()`, `save(state)`, `subscribe(listener)` |
+| Foto & file di buku | `src/services/asset-store.js` | `saveAsset`, `loadAsset`, `deleteAssets` |
+
+1. Buat `createApiRepository()` dengan bentuk yang sama seperti `createLocalRepository()`.
+2. Pasang di `src/main.js`: `await initApp(createApiRepository())`.
+
+Catatan:
+- `load()` mengembalikan `{ status, state, problems }`. Data dari server sebaiknya dilewatkan `sanitizeState()`.
+  Server yang belum punya data mengembalikan status `empty`. Bila gagal terhubung, lempar error (atau status
+  `unavailable`): aplikasi **tidak akan menyimpan apa pun**, supaya data di server tidak tertimpa state kosong.
+- `save()` menerima seluruh state setiap ada perubahan (termasuk saat mengetik di buku). Antrekan dan gabungkan
+  pengirimannya, atau pecah menjadi endpoint per data.
+- Login dan pemisahan data per pengguna belum ada; itu tugas backend dan repository.
+- Timer (`features/timer`) tetap disimpan di browser karena merupakan pengaturan per perangkat.
 
 ## Dependency
 
