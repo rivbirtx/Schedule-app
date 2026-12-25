@@ -29,7 +29,7 @@ import { renderDashboard } from './pages/dashboard.js';
 
 import { bindTaskActions } from './features/tasks/task-actions.js';
 import { bindCalendarActions } from './features/calendar/calendar-actions.js';
-import { bindNotesActions } from './features/notes/notes-actions.js';
+import { bindBookActions } from './features/books/book-actions.js';
 import { bindScheduleActions } from './features/schedule/schedule-actions.js';
 import { bindTimerActions } from './features/timer/timer-actions.js';
 import { bindChartCarousel } from './features/charts/chart-carousel.js';
@@ -59,7 +59,7 @@ function start() {
   // Pasang listener SEKALI di elemen induk (event delegation): tetap bekerja setelah render ulang.
   bindTaskActions(document.body);
   bindCalendarActions(document.body);
-  bindNotesActions(document.body);
+  bindBookActions(document.body);
   bindScheduleActions(document.body);
   bindTimerActions(document.body);
   bindChartCarousel(document.body);
