@@ -2,11 +2,11 @@
  * charts.js
  * Dua "slide" grafik yang ditampilkan bergantian oleh components/chart-carousel.js:
  *   - categoryDonutSlide : jumlah tugas per kategori buatan pengguna (angka satuan, tanpa persen)
- *   - progressSlide      : tugas dibuat vs selesai per hari (task-service.getActivitySeries)
+ *   - progressSlide      : persen subtask selesai, satu bar per tugas
  * Dibuat dengan HTML/CSS + SVG sederhana (tanpa library chart).
  */
 import { html } from '../utils/dom-utils.js';
-import { getWeekdayShort, formatShortDate } from '../utils/date-utils.js';
+import { getChecklistProgress } from '../services/task-service.js';
 
 /** Donut SVG: lingkaran r=15.915 berkeliling tepat 100, sehingga panjang busur = persen (hanya untuk geometri). */
 export function categoryDonutSlide(stats) {
@@ -48,50 +48,28 @@ export function categoryDonutSlide(stats) {
   `;
 }
 
-/** Titik data -> persen (0 = dasar plot, 100 = nilai tertinggi). Dipakai SVG garis DAN titik HTML agar selalu sejajar. */
-const level = (value, max) => (value / max) * 100;
-
-export function progressSlide(series, range) {
-  const max = Math.max(1, ...series.flatMap((entry) => [entry.created, entry.completed]));
-  const count = series.length;
-  /** Koordinat SVG (viewBox 0..100): x di tengah kolom hari, y dibalik karena SVG dihitung dari atas. */
-  const points = (key) => series.map((entry, index) => `${(((index + 0.5) / count) * 100).toFixed(2)},${(100 - level(entry[key], max)).toFixed(2)}`);
-  const createdPoints = points('created');
-  const completedPoints = points('completed');
-  const baseline = `${(0.5 / count) * 100},100 ${((count - 0.5) / count) * 100},100`;
-
+/** Satu bar per tugas yang punya subtask; tinggi = persen subtask selesai. */
+export function progressSlide(tasks) {
+  const items = tasks.map((task) => ({ task, ...getChecklistProgress(task) })).filter((item) => item.total > 0);
   return html`
     <div class="chart-slide" id="chart-slide-1" role="group" aria-roledescription="slide" aria-label="2 of 2: Progress chart">
       <h3 class="px-panel__title font-pixel chart-slide__title">Progress Chart</h3>
-      <ul class="legend legend--inline">
-        <li><span class="legend__swatch tone-blue"></span> Created</li>
-        <li><span class="legend__swatch tone-green"></span> Completed</li>
-        <li class="legend__range">${range.label}</li>
-      </ul>
-      <div class="lines" role="img" aria-label="Tasks created and completed per day, ${range.label.toLowerCase()}. ${series.map((e) => `${formatShortDate(e.dateKey)}: ${e.created} created, ${e.completed} completed`).join('; ')}">
-        <div class="lines__scale" aria-hidden="true"><span>${max}</span><span>${Math.round(max / 2)}</span><span>0</span></div>
-        <div class="lines__main">
-          <div class="lines__plot">
-            <svg class="lines__svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-              <polygon class="lines__area tone-blue" points="${createdPoints.join(' ')} ${baseline.split(' ').reverse().join(' ')}" />
-              <polygon class="lines__area tone-green" points="${completedPoints.join(' ')} ${baseline.split(' ').reverse().join(' ')}" />
-              <polyline class="lines__line tone-blue" pathLength="100" points="${createdPoints.join(' ')}" />
-              <polyline class="lines__line tone-green" pathLength="100" points="${completedPoints.join(' ')}" />
-            </svg>
-            ${series.map(
-              (entry, index) => html`
-                <div class="lines__col" style="--i: ${index}">
-                  <span class="lines__dot tone-blue" style="bottom: ${level(entry.created, max)}%"></span>
-                  <span class="lines__dot tone-green" style="bottom: ${level(entry.completed, max)}%"></span>
-                  <span class="lines__tip font-pixel">${formatShortDate(entry.dateKey)} · ${entry.created} new · ${entry.completed} done</span>
-                </div>`,
-            )}
-          </div>
-          <div class="lines__labels" aria-hidden="true">
-            ${series.map((entry) => html`<span class="lines__label">${getWeekdayShort(entry.dateKey)}</span>`)}
-          </div>
-        </div>
-      </div>
+      ${items.length === 0
+        ? html`<p class="legend__empty">No tasks with subtasks yet. Add subtasks to a task to track its progress.</p>`
+        : html`
+          <div class="bars">
+            <div class="bars__scale font-pixel" aria-hidden="true">${[100, 80, 60, 40, 20, 0].map((value) => html`<span>${value}%</span>`)}</div>
+            <ul class="bars__list" data-scroll-key="bars">
+              ${items.map(({ task, percent, done, total }, index) => html`
+                <li class="bars__item" style="--i: ${index}" title="${task.title}: ${done}/${total} subtasks" aria-label="${task.title}: ${percent}%, ${done} of ${total} subtasks done">
+                  <span class="bars__track">
+                    <span class="bars__fill tone-${percent === 100 ? 'green' : 'cyan'}" style="height: ${percent}%"></span>
+                    <span class="bars__value font-pixel">${percent}%</span>
+                  </span>
+                  <span class="bars__label">${task.title}</span>
+                </li>`)}
+            </ul>
+          </div>`}
     </div>
   `;
 }
