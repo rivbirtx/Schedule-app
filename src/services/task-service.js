@@ -12,7 +12,6 @@
  */
 
 import { ensureCategory, pruneUnusedCategories } from './category-service.js';
-import { STATUSES } from '../data/constants.js';
 import { validateTaskInput } from '../utils/validation.js';
 import { generateId } from '../utils/id-generator.js';
 import { SOON_MINUTES } from './event-service.js';
@@ -164,26 +163,6 @@ export function searchTasks(tasks, query) {
     task.description.toLowerCase().includes(needle) ||
     task.category.toLowerCase().includes(needle) ||
     (task.subtasks ?? []).some((sub) => sub.title.toLowerCase().includes(needle)));
-}
-
-/**
- * Statistik dasar untuk grafik di dashboard.
- * pending = to do + review (belum dikerjakan / menunggu tinjauan).
- */
-export function computeTaskStats(tasks) {
-  const byStatus = Object.fromEntries(STATUSES.map((status) => [status.id, 0]));
-  tasks.forEach((task) => {
-    byStatus[task.status] += 1;
-  });
-  const total = tasks.length;
-  return {
-    total,
-    completed: byStatus.done,
-    inProgress: byStatus.in_progress,
-    pending: byStatus.todo + byStatus.review,
-    byStatus,
-    completionRate: total === 0 ? 0 : Math.round((byStatus.done / total) * 100),
-  };
 }
 
 /** Tugas belum selesai yang melewati deadline (tanggal, atau jam pada hari deadline). */
