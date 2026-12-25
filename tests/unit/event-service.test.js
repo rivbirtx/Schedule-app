@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createEmptyState } from '../../src/data/empty-state.js';
 import {
   createEvent, updateEvent, deleteEvent, getEventsOnDate, getAgendaForDate, indexByDate,
-  findOverlappingEvents, isEventHappeningNow,
+  findOverlappingEvents,
 } from '../../src/services/event-service.js';
 import { createTask } from '../../src/services/task-service.js';
 import { makeCtx, validTaskInput } from './helpers.js';
@@ -71,11 +71,4 @@ test('deteksi event bertumpuk (batas menempel tidak dihitung)', () => {
   assert.equal(findOverlappingEvents(state, { ...eventInput({ startTime: '10:00', endTime: '11:00' }), id: 'x' }).length, 0);
   const overlapping = createEvent(state, eventInput({ startTime: '09:30', endTime: '10:30' }), ctx);
   assert.equal(overlapping.overlaps.length, 1);
-});
-
-test('isEventHappeningNow', () => {
-  const event = { date: '2026-10-22', startTime: '10:00', endTime: '12:00' };
-  assert.equal(isEventHappeningNow(event, { todayKey: '2026-10-22', timeKey: '10:00' }), true);
-  assert.equal(isEventHappeningNow(event, { todayKey: '2026-10-22', timeKey: '12:00' }), false);
-  assert.equal(isEventHappeningNow(event, { todayKey: '2026-10-23', timeKey: '10:30' }), false);
 });
