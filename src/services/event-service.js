@@ -12,7 +12,7 @@
 
 import { validateEventInput } from '../utils/validation.js';
 import { generateId } from '../utils/id-generator.js';
-import { timeToMinutes } from '../utils/date-utils.js';
+import { timeToMinutes, compareDateKeys } from '../utils/date-utils.js';
 
 const findEvent = (state, eventId) => state.events.find((event) => event.id === eventId);
 
@@ -90,9 +90,19 @@ export function indexByDate(state) {
   return index;
 }
 
-/** Apakah event sedang berlangsung pada `ctx` (todayKey + timeKey)? Dipakai badge "NOW". */
-export function isEventHappeningNow(event, ctx) {
-  if (event.date !== ctx.todayKey) return false;
+/** Berapa menit sebelum mulai sebuah event dianggap "segera". */
+export const SOON_MINUTES = 30;
+
+/**
+ * Status waktu sebuah event:
+ *   'soon' (mulai <= 30 menit lagi, `minutes` = sisa menit) | 'now' | 'late' (waktunya sudah lewat) | null
+ */
+export function getEventStatus(event, ctx) {
+  const day = compareDateKeys(event.date, ctx.todayKey);
+  if (day !== 0) return { id: day < 0 ? 'late' : null, minutes: 0 };
   const now = timeToMinutes(ctx.timeKey);
-  return now >= timeToMinutes(event.startTime) && now < timeToMinutes(event.endTime);
+  if (now >= timeToMinutes(event.endTime)) return { id: 'late', minutes: 0 };
+  const minutes = timeToMinutes(event.startTime) - now;
+  if (minutes <= 0) return { id: 'now', minutes: 0 };
+  return { id: minutes <= SOON_MINUTES ? 'soon' : null, minutes };
 }
