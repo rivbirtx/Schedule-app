@@ -5,6 +5,7 @@
  * Logika perhitungan tanggal ada di calendar-navigation.js (murni & teruji).
  */
 import { delegate } from '../../utils/dom-utils.js';
+import { vanish } from '../../utils/animate.js';
 import { addDays, getTodayKey, getWeekDays } from '../../utils/date-utils.js';
 import { getUi, setCalendar, setAgendaDate } from '../../state/app-state.js';
 import { openScheduleModal } from '../../components/schedule-modal.js';
@@ -69,13 +70,7 @@ export function bindCalendarActions(root) {
   });
   delegate(root, 'click', '[data-action="delete-event"]', (_event, element) => {
     const row = element.closest('.task-row');
-    deleteEventFlow(element.dataset.id, {
-      beforeRemove: () => {
-        if (!row?.isConnected) return undefined;
-        row.classList.add('is-vanishing');
-        return new Promise((resolve) => setTimeout(resolve, 450));
-      },
-    });
+    deleteEventFlow(element.dataset.id, { beforeRemove: () => vanish(row) });
   });
 
   // ---- Panel Today Schedule (dashboard) ---------------------------------------
