@@ -10,6 +10,7 @@
  *   6. utilities.css  -> helper kecil (tone-*, visually-hidden, animasi)
  *   7. cozy-room.css  -> animasi "Pixel Cozy Room" (di dalam panel Today Schedule)
  *   8. timer.css      -> panel TIMER (Pomodoro) bertema pixel + animasinya
+ *   9. book.css       -> layar penuh Book (rak, daftar isi, materi)
  *
  * `layer(...)` menaruh CSS kita di layer Tailwind yang sesuai. Akibatnya class utility
  * Tailwind (mis. `hidden`, `md:flex`) SELALU menang atas class komponen kita saat bentrok,
@@ -23,3 +24,4 @@
 @import "./utilities.css" layer(components);
 @import "./cozy-room.css" layer(components);
 @import "./timer.css" layer(components);
+@import "./book.css" layer(components);
