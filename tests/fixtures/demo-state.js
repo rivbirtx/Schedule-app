@@ -1,0 +1,56 @@
+import { createEmptyState } from '../../src/data/empty-state.js';
+import { addDays } from '../../src/utils/date-utils.js';
+import { LEGACY_CATEGORY_COLORS } from '../../src/data/constants.js';
+
+/**
+ * Contoh data untuk pengujian. Tanggal relatif terhadap `todayKey` ('YYYY-MM-DD').
+ */
+export function createDemoState(todayKey) {
+  const state = createEmptyState();
+
+  // 'YYYY-MM-DDTHH:MM:00' tanpa zona = waktu LOKAL; toISOString() mengubahnya ke UTC untuk disimpan.
+  const isoAt = (offsetDays, time) => new Date(`${addDays(todayKey, offsetDays)}T${time}:00`).toISOString();
+
+  const task = (id, title, status, category, dueOffset, extra = {}) => ({
+    id,
+    title,
+    description: extra.description ?? '',
+    status,
+    category,
+    dueDate: addDays(todayKey, dueOffset),
+    dueTime: '',
+    subtasks: (extra.subtasks ?? []).map(([subTitle, done], index) => ({ id: `${id}_s${index}`, title: subTitle, done })),
+    createdAt: isoAt(extra.createdOffset ?? -3, '09:00'),
+    completedAt: status === 'done' ? isoAt(extra.doneOffset ?? -1, '15:00') : null,
+  });
+
+  state.tasks = [
+    task('demo_t1', 'Desain UI Login', 'todo', 'UI/UX', 0, {
+      description: 'Buat tampilan halaman login dengan tema pixel art.',
+      createdOffset: -2,
+      subtasks: [['Buat wireframe', true], ['Implement HTML & CSS', false], ['Tambahkan interaksi JavaScript', false]],
+    }),
+    task('demo_t2', 'Perbaiki Bug Upload', 'todo', 'Backend', 1, { createdOffset: -1 }),
+    task('demo_t3', 'Tulis Laporan', 'todo', 'Document', 3, { createdOffset: 0 }),
+    task('demo_t4', 'Integrasi Database', 'in_progress', 'Backend', 2, { createdOffset: -4 }),
+    task('demo_t5', 'Implementasi Auth', 'in_progress', 'Backend', 2, { createdOffset: -3 }),
+    task('demo_t6', 'Review Kode', 'review', 'Code', 1, { createdOffset: -5 }),
+    task('demo_t7', 'Pelajari Tailwind CSS', 'done', 'Learning', -1, { createdOffset: -6, doneOffset: -1 }),
+    task('demo_t8', 'Buat Presentasi', 'done', 'Presentation', -2, { createdOffset: -5, doneOffset: -2 }),
+  ];
+
+  state.events = [
+    { id: 'demo_e1', title: 'Meeting Tim', date: todayKey, startTime: '08:00', endTime: '09:00', color: 'cyan', notes: '' },
+    { id: 'demo_e2', title: 'Desain UI Login', date: todayKey, startTime: '10:00', endTime: '12:00', color: 'pink', notes: '' },
+    { id: 'demo_e3', title: 'Integrasi Database', date: todayKey, startTime: '13:00', endTime: '14:00', color: 'blue', notes: '' },
+    { id: 'demo_e4', title: 'Review Kode', date: todayKey, startTime: '15:00', endTime: '16:00', color: 'purple', notes: '' },
+    { id: 'demo_e5', title: 'Tulis Laporan', date: todayKey, startTime: '19:00', endTime: '20:00', color: 'yellow', notes: '' },
+    { id: 'demo_e6', title: 'Sprint Planning', date: addDays(todayKey, 3), startTime: '09:00', endTime: '10:30', color: 'green', notes: '' },
+  ];
+
+  // Kategori demo = kategori yang dipakai tugas demo (kategori selalu buatan pengguna di aplikasi sebenarnya).
+  const names = [...new Set(state.tasks.map((item) => item.category))];
+  state.categories = names.map((name) => ({ name, color: LEGACY_CATEGORY_COLORS[name] ?? 'blue' }));
+
+  return state;
+}
