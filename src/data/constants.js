@@ -48,17 +48,23 @@ export const LIMITS = Object.freeze({
   DESCRIPTION_MAX: 500,
   SUBTASK_MAX: 80,
   SUBTASKS_PER_TASK: 20,
-  NOTE_TITLE_MAX: 40,
-  NOTE_BODY_MAX: 1000,
+  BOOK_TITLE_MAX: 40,
+  CHAPTER_TITLE_MAX: 80,
+  CHAPTERS_MAX: 100,
+  BLOCKS_MAX: 200,
+  BLOCK_TEXT_MAX: 20000,
+  FILE_NAME_MAX: 120,
+  FILE_BYTES_MAX: 10 * 1024 * 1024,
   CATEGORY_NAME_MAX: 20,
   CATEGORIES_MAX: 12,
 });
 
-// ---- Rak catatan -----------------------------------------------------------
+// ---- Rak buku -----------------------------------------------------------
 export const NOTE_COLORS = ['yellow', 'pink', 'cyan', 'green', 'purple', 'blue'];
 export const SHELF_ROWS = 3;
 export const SHELF_SLOTS_PER_ROW = 6;
-export const NOTES_MAX = SHELF_ROWS * SHELF_SLOTS_PER_ROW; // kapasitas rak
+export const BOOKS_MAX = SHELF_ROWS * SHELF_SLOTS_PER_ROW; // kapasitas rak
+export const BLOCK_TYPES = ['text', 'heading', 'image', 'file'];
 
 // ---- Helper pencarian metadata --------------------------------------------
 export const getStatus = (id) => STATUSES.find((status) => status.id === id) ?? STATUSES[0];
