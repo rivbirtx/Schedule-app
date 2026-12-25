@@ -6,7 +6,7 @@ import { SCHEMA_VERSION } from './constants.js';
  * - tasks[]  : daftar tugas (sumber data tunggal untuk daftar tugas, grafik, kalender, agenda)
  * - events[] : daftar event kalender
  * - categories[] : kategori tugas buatan pengguna ({ name, color }); tugas menyimpan namanya di task.category
- * - notes[]  : catatan di rak Notes ({ id, title, body, color, createdAt, updatedAt })
+ * - books[]  : buku pelajaran di rak Book ({ id, title, color, chapters[{ id, title, blocks[] }], createdAt, updatedAt })
  *
  * @returns {import('../utils/validation.js').AppState}
  */
@@ -16,6 +16,6 @@ export function createEmptyState() {
     tasks: [],
     events: [],
     categories: [],
-    notes: [],
+    books: [],
   };
 }
