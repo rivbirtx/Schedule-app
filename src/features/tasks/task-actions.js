@@ -9,6 +9,14 @@
 import { delegate } from '../../utils/dom-utils.js';
 import { toggleTaskDone, toggleSubtask, toggleChecklistOpen, setTaskSearch } from '../../state/app-state.js';
 import { openScheduleModal } from '../../components/schedule-modal.js';
+import { deleteTaskFlow } from '../../components/delete-flow.js';
+
+/** Baris "pecah jadi pixel" dulu, baru dihapus. */
+function vanish(row) {
+  if (!row?.isConnected || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+  row.classList.add('is-vanishing');
+  return new Promise((resolve) => setTimeout(resolve, 450));
+}
 
 export function bindTaskActions(root) {
   // Menambah tugas baru lewat "Add Schedule" (features/schedule); di sini hanya edit.
@@ -33,6 +41,12 @@ export function bindTaskActions(root) {
   // Checkbox di daftar tugas: centang = selesai, hapus centang = kembali ke To Do
   delegate(root, 'change', '[data-action="toggle-done"]', (_event, element) => {
     toggleTaskDone(element.dataset.id);
+  });
+
+  // Tombol DELETE pada tugas selesai / terlambat (event terlambat ditangani calendar-actions lewat "delete-event")
+  delegate(root, 'click', '[data-action="delete-task"]', (_event, element) => {
+    const { id } = element.dataset;
+    deleteTaskFlow(id, { beforeRemove: () => vanish(document.querySelector(`.task-row[data-id="${id}"]`)) });
   });
 
   // Pencarian All Tasks: daftar disaring setiap kali teks berubah
