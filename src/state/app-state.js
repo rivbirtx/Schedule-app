@@ -22,7 +22,7 @@ import { createTimeContext } from '../utils/date-utils.js';
 import { loadState, saveState } from '../services/storage-service.js';
 import * as taskService from '../services/task-service.js';
 import * as eventService from '../services/event-service.js';
-import * as noteService from '../services/note-service.js';
+import * as bookService from '../services/book-service.js';
 
 // ---------------------------------------------------------------------------
 // State internal
@@ -110,22 +110,22 @@ export function initApp(storage) {
 /** Buang sisa data demo versi lama (id berawalan 'demo_') yang sudah tersimpan di LocalStorage. */
 function stripDemoData(current) {
   const isDemo = (item) => typeof item?.id === 'string' && item.id.startsWith('demo_');
-  const anyDemo = [...current.tasks, ...current.events, ...current.notes].some(isDemo);
+  const anyDemo = [...current.tasks, ...current.events, ...current.books].some(isDemo);
   if (!anyDemo) return current;
   return {
     ...current,
     tasks: current.tasks.filter((item) => !isDemo(item)),
     events: current.events.filter((item) => !isDemo(item)),
-    notes: current.notes.filter((item) => !isDemo(item)),
+    books: current.books.filter((item) => !isDemo(item)),
   };
 }
 
 let persistWarningShown = false;
 function persist() {
   const saved = saveState(state, storageRef);
+  storageAvailable = saved;
   if (!saved && !persistWarningShown) {
     persistWarningShown = true;
-    storageAvailable = false;
     emitNotice({ type: 'error', message: 'Could not save to LocalStorage (storage full or blocked).' });
   }
 }
@@ -187,12 +187,23 @@ export const editEvent = (eventId, input) => commit(eventService.updateEvent(sta
 export const removeEvent = (eventId) => commit(eventService.deleteEvent(state, eventId));
 
 // ---------------------------------------------------------------------------
-// Action: catatan (rak Notes)
+// Action: buku pelajaran (rak Book)
 // ---------------------------------------------------------------------------
 
-export const addNote = (input) => commit(noteService.createNote(state, input, createTimeContext()));
-export const editNote = (noteId, input) => commit(noteService.updateNote(state, noteId, input, createTimeContext()));
-export const removeNote = (noteId) => commit(noteService.deleteNote(state, noteId));
+const now = () => createTimeContext();
+export const addBook = (input) => commit(bookService.createBook(state, input, now()));
+export const editBook = (bookId, patch) => commit(bookService.updateBook(state, bookId, patch, now()));
+export const removeBook = (bookId) => commit(bookService.deleteBook(state, bookId));
+export const addChapter = (bookId, title) => commit(bookService.createChapter(state, bookId, title, now()));
+export const editChapter = (bookId, chapterId, title) => commit(bookService.renameChapter(state, bookId, chapterId, title, now()));
+export const removeChapter = (bookId, chapterId) => commit(bookService.deleteChapter(state, bookId, chapterId, now()));
+export const addBlock = (bookId, chapterId, input) => commit(bookService.addBlock(state, bookId, chapterId, input, now()));
+export const editBlock = (bookId, chapterId, blockId, text) =>
+  commit(bookService.updateBlock(state, bookId, chapterId, blockId, text, now()));
+export const shiftBlock = (bookId, chapterId, blockId, direction) =>
+  commit(bookService.moveBlock(state, bookId, chapterId, blockId, direction, now()));
+export const removeBlock = (bookId, chapterId, blockId) =>
+  commit(bookService.deleteBlock(state, bookId, chapterId, blockId, now()));
 
 // ---------------------------------------------------------------------------
 // Action: UI (tidak disimpan)
