@@ -32,6 +32,7 @@ import { bindCalendarActions } from './features/calendar/calendar-actions.js';
 import { bindBookActions } from './features/books/book-actions.js';
 import { bindScheduleActions } from './features/schedule/schedule-actions.js';
 import { bindTimerActions } from './features/timer/timer-actions.js';
+import { checkReminders } from './features/schedule/schedule-reminders.js';
 import { bindChartCarousel } from './features/charts/chart-carousel.js';
 
 const pageElement = document.getElementById('page');
@@ -41,6 +42,7 @@ let lastHtml = '';
 
 /** Gambar dashboard dari state saat ini. */
 function renderApp() {
+  checkReminders(getState(), createTimeContext());
   const view = renderDashboard({ state: getState(), ui: getUi(), ctx: createTimeContext() });
   const next = view.toString();
   if (next === lastHtml) return;
@@ -72,8 +74,8 @@ function start() {
     if (event.key === STORAGE_KEY) reloadFromStorage();
   });
 
-  // Badge "NOW" dan pergantian hari: gambar ulang tiap menit dan saat tab kembali aktif.
-  setInterval(renderApp, 60_000);
+  // Status SOON/NOW/LATE dan pergantian hari: periksa tiap 10 detik (DOM hanya diubah bila ada yang berubah) dan saat tab kembali aktif.
+  setInterval(renderApp, 10_000);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) renderApp();
   });
