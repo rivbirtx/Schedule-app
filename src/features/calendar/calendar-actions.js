@@ -72,7 +72,14 @@ export function bindCalendarActions(root) {
     openScheduleModal({ eventId: element.dataset.id });
   });
   delegate(root, 'click', '[data-action="delete-event"]', (_event, element) => {
-    deleteEventFlow(element.dataset.id);
+    const row = element.closest('.task-row');
+    deleteEventFlow(element.dataset.id, {
+      beforeRemove: () => {
+        if (!row?.isConnected) return undefined;
+        row.classList.add('is-vanishing');
+        return new Promise((resolve) => setTimeout(resolve, 450));
+      },
+    });
   });
 
   // ---- Panel Today Schedule (dashboard) ---------------------------------------
