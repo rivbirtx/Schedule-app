@@ -328,23 +328,42 @@ await scenario('responsif tablet: sidebar ringkas (ikon saja), tanpa scroll hori
   }
 }, { viewport: { width: 820, height: 1000 } });
 
-await scenario('notes: klik rak -> masuk ke dalam, tulis catatan, keluar -> buku muncul di rak dan tersimpan', async (page) => {
+await scenario('book: buat buku, daftar isi, isi materi + foto, tersimpan setelah reload', async (page) => {
   await open(page);
   await page.locator('.shelf .book--add').click();
-  await page.waitForSelector('.room.is-open');
-  await page.fill('#room-note-title', 'Belanja');
-  await page.fill('#room-note-body', 'Susu\nRoti');
-  await page.locator('[data-room-exit]').click();
-  await page.waitForSelector('.room', { state: 'detached' });
-  assert.equal(await page.locator('.shelf .book:not(.book--add)').count(), 1);
-  const saved = await storedState(page);
-  assert.equal(saved.notes[0].title, 'Belanja');
+  await page.fill('#book-title', 'Matematika');
+  await page.fill('#chapter-new', 'Aljabar');
+  await page.keyboard.press('Enter');
+  await page.fill('#chapter-new', 'Geometri');
+  await page.keyboard.press('Enter');
+  await page.locator('.toc__item', { hasText: 'Aljabar' }).click();
+  await page.locator('[data-r-add="text"]').click();
+  await page.locator('.block__text').fill('Persamaan linear\nax + b = 0');
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 480; canvas.height = 220;
+    const c = canvas.getContext('2d');
+    c.fillStyle = '#1d4ed8'; c.fillRect(0, 0, 480, 220);
+    c.fillStyle = '#fff'; c.font = '40px sans-serif'; c.fillText('y = 2x + 1', 130, 120);
+    return canvas.toDataURL('image/png').split(',')[1];
+  });
+  await page.setInputFiles('[data-r-upload="image"]', { name: 'grafik.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await page.waitForSelector('.block__photo img[src^="blob:"]');
+  await page.setInputFiles('[data-r-upload="file"]', { name: 'latihan.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+  await page.waitForSelector('.block__file[href^="blob:"]');
+  await page.screenshot({ path: process.env.SHOT_DIR ? `${process.env.SHOT_DIR}/materi.png` : undefined });
   await page.reload();
   await page.locator('.shelf .book:not(.book--add)').first().click();
-  await page.waitForSelector('.room.is-open');
-  await page.waitForFunction(() => document.querySelector('#room-note-body')?.value.includes('Roti'));
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/daftar-isi.png` });
+  await page.locator('.toc__item', { hasText: 'Aljabar' }).click();
+  await page.waitForSelector('.block__photo img[src^="blob:"]');
+  assert.equal(await page.locator('.block__text').inputValue(), 'Persamaan linear\nax + b = 0');
   await page.keyboard.press('Escape');
-  await page.waitForSelector('.room', { state: 'detached' });
+  await page.keyboard.press('Escape');
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/rak.png` });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.reader', { state: 'detached' });
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/dashboard.png` });
 });
 
 await browser.close();
