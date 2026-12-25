@@ -15,7 +15,8 @@ import { ensureCategory, pruneUnusedCategories } from './category-service.js';
 import { STATUSES } from '../data/constants.js';
 import { validateTaskInput } from '../utils/validation.js';
 import { generateId } from '../utils/id-generator.js';
-import { compareDateKeys } from '../utils/date-utils.js';
+import { SOON_MINUTES } from './event-service.js';
+import { compareDateKeys, timeToMinutes } from '../utils/date-utils.js';
 
 const findTask = (state, taskId) => state.tasks.find((task) => task.id === taskId);
 
@@ -145,7 +146,9 @@ export function sortTasks(tasks) {
     if (!a.dueDate && !b.dueDate) return tieBreak(a, b);
     if (!a.dueDate) return 1;
     if (!b.dueDate) return -1;
-    return compareDateKeys(a.dueDate, b.dueDate) || tieBreak(a, b);
+    return compareDateKeys(a.dueDate, b.dueDate)
+      || (a.dueTime || '24:00').localeCompare(b.dueTime || '24:00')
+      || tieBreak(a, b);
   });
 }
 
@@ -183,7 +186,19 @@ export function computeTaskStats(tasks) {
   };
 }
 
-/** Tugas belum selesai yang melewati deadline. */
-export function isOverdue(task, todayKey) {
-  return task.status !== 'done' && Boolean(task.dueDate) && compareDateKeys(task.dueDate, todayKey) < 0;
+/** Tugas belum selesai yang melewati deadline (tanggal, atau jam pada hari deadline). */
+export function isOverdue(task, todayKey, timeKey = '') {
+  if (task.status === 'done' || !task.dueDate) return false;
+  const day = compareDateKeys(task.dueDate, todayKey);
+  return day < 0 || (day === 0 && Boolean(task.dueTime) && timeKey >= task.dueTime);
+}
+
+/** Status waktu sebuah tugas: 'late' | 'soon' (jam deadline <= 30 menit lagi) | null. */
+export function getTaskStatus(task, ctx) {
+  if (isOverdue(task, ctx.todayKey, ctx.timeKey)) return { id: 'late', minutes: 0 };
+  if (task.status !== 'done' && task.dueTime && task.dueDate === ctx.todayKey) {
+    const minutes = timeToMinutes(task.dueTime) - timeToMinutes(ctx.timeKey);
+    if (minutes <= SOON_MINUTES) return { id: 'soon', minutes };
+  }
+  return { id: null, minutes: 0 };
 }
