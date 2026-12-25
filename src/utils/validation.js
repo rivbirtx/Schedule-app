@@ -28,7 +28,7 @@
 
 import {
   STATUS_IDS, EVENT_COLORS, CATEGORY_COLORS, LEGACY_CATEGORY_COLORS, LEGACY_NO_CATEGORY,
-  NOTE_COLORS, NOTES_MAX, LIMITS, SCHEMA_VERSION,
+  NOTE_COLORS, BOOKS_MAX, BLOCK_TYPES, LIMITS, SCHEMA_VERSION,
 } from '../data/constants.js';
 import { cleanCategoryName, findCategory, nextCategoryColor } from '../services/category-service.js';
 import { isValidDateKey, isValidTime, timeToMinutes } from './date-utils.js';
@@ -112,27 +112,6 @@ export function validateEventInput(input) {
   };
 }
 
-/**
- * Validasi catatan rak. Judul boleh kosong: diambil dari baris pertama isi, atau "Untitled".
- * Catatan yang judul DAN isinya kosong dianggap tidak valid (tidak perlu disimpan).
- */
-export function validateNoteInput(input) {
-  const errors = {};
-  const body = String(input.body ?? '').replace(/\r\n/g, '\n').trim().slice(0, LIMITS.NOTE_BODY_MAX);
-  const typedTitle = cleanText(input.title, LIMITS.NOTE_TITLE_MAX);
-  if (!typedTitle && !body) errors.body = 'Write something first.';
-  const title = typedTitle || cleanText(body.split('\n')[0], LIMITS.NOTE_TITLE_MAX) || 'Untitled';
-  return {
-    ok: Object.keys(errors).length === 0,
-    errors,
-    value: {
-      title,
-      body,
-      color: NOTE_COLORS.includes(input.color) ? input.color : NOTE_COLORS[0],
-    },
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Sanitasi data dari LocalStorage
 // ---------------------------------------------------------------------------
@@ -209,16 +188,56 @@ function uniqueById(list) {
   return list.filter((item) => (seen.has(item.id) ? false : (seen.add(item.id), true)));
 }
 
-function sanitizeNote(raw) {
-  if (!isPlainObject(raw) || typeof raw.id !== 'string' || !raw.id) return null;
-  const check = validateNoteInput(raw);
-  if (!check.ok) return null;
+const hasId = (raw) => isPlainObject(raw) && typeof raw.id === 'string' && raw.id !== '';
+const listOf = (value) => (Array.isArray(value) ? value : []);
+
+function sanitizeBlock(raw) {
+  if (!hasId(raw) || !BLOCK_TYPES.includes(raw.type)) return null;
+  const block = { id: raw.id, type: raw.type, text: String(raw.text ?? '').slice(0, LIMITS.BLOCK_TEXT_MAX) };
+  if (raw.type === 'image' || raw.type === 'file') {
+    if (typeof raw.assetId !== 'string' || !raw.assetId) return null;
+    block.assetId = raw.assetId;
+    block.name = String(raw.name ?? '').slice(0, LIMITS.FILE_NAME_MAX);
+  }
+  return block;
+}
+
+function sanitizeChapter(raw) {
+  if (!hasId(raw)) return null;
+  return {
+    id: raw.id,
+    title: cleanText(raw.title, LIMITS.CHAPTER_TITLE_MAX) || 'Tanpa judul',
+    blocks: uniqueById(listOf(raw.blocks).map(sanitizeBlock).filter(Boolean)).slice(0, LIMITS.BLOCKS_MAX),
+  };
+}
+
+function sanitizeBook(raw) {
+  if (!hasId(raw)) return null;
   const createdAt = typeof raw.createdAt === 'string' ? raw.createdAt : new Date(0).toISOString();
   return {
     id: raw.id,
-    ...check.value,
+    title: cleanText(raw.title, LIMITS.BOOK_TITLE_MAX) || 'Tanpa judul',
+    color: NOTE_COLORS.includes(raw.color) ? raw.color : NOTE_COLORS[0],
+    chapters: uniqueById(listOf(raw.chapters).map(sanitizeChapter).filter(Boolean)).slice(0, LIMITS.CHAPTERS_MAX),
     createdAt,
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : createdAt,
+  };
+}
+
+/** Catatan versi lama (rak Notes) -> satu buku dengan satu sub topik berisi tulisannya. */
+function noteToBook(note) {
+  if (!hasId(note)) return null;
+  const text = String(note.body ?? '').trim();
+  const title = cleanText(note.title, LIMITS.BOOK_TITLE_MAX) || cleanText(text.split('\n')[0], LIMITS.BOOK_TITLE_MAX);
+  if (!title && !text) return null;
+  return {
+    ...note,
+    title,
+    chapters: [{
+      id: `${note.id}_chapter`,
+      title: title || 'Catatan',
+      blocks: text ? [{ id: `${note.id}_text`, type: 'text', text }] : [],
+    }],
   };
 }
 
@@ -238,9 +257,9 @@ export function sanitizeState(raw) {
 
   const tasks = uniqueById(raw.tasks.map(sanitizeTask).filter(Boolean));
   const events = uniqueById(raw.events.map(sanitizeEvent).filter(Boolean));
-  // `notes` opsional: data lama (sebelum fitur rak) tidak punya field ini dan tetap valid.
-  const rawNotes = Array.isArray(raw.notes) ? raw.notes : [];
-  const notes = uniqueById(rawNotes.map(sanitizeNote).filter(Boolean)).slice(0, NOTES_MAX);
+  // `books` opsional. Data lama menyimpan `notes`: dipindahkan menjadi buku, tidak dibuang.
+  const rawBooks = [...listOf(raw.books), ...listOf(raw.notes).map(noteToBook)];
+  const books = uniqueById(rawBooks.map(sanitizeBook).filter(Boolean)).slice(0, BOOKS_MAX);
   if (tasks.length !== raw.tasks.length) problems.push(`${raw.tasks.length - tasks.length} invalid task(s) dropped`);
   if (events.length !== raw.events.length) problems.push(`${raw.events.length - events.length} invalid event(s) dropped`);
 
@@ -250,7 +269,7 @@ export function sanitizeState(raw) {
   reconciled.categories = reconciled.categories.filter((category) => usedNames.has(category.name));
 
   return {
-    state: { schemaVersion: SCHEMA_VERSION, tasks: reconciled.tasks, events, categories: reconciled.categories, notes },
+    state: { schemaVersion: SCHEMA_VERSION, tasks: reconciled.tasks, events, categories: reconciled.categories, books },
     problems,
   };
 }
