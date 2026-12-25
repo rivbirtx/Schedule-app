@@ -6,7 +6,7 @@
 import { html } from '../utils/dom-utils.js';
 import { formatShortDate } from '../utils/date-utils.js';
 import { findCategory } from '../services/category-service.js';
-import { sortTasks, searchTasks, isOverdue, getChecklistProgress } from '../services/task-service.js';
+import { sortTasks, searchTasks, getTaskStatus, getChecklistProgress } from '../services/task-service.js';
 import { getEventStatus } from '../services/event-service.js';
 import { statusBadge } from './status-badge.js';
 import { emptyState } from './empty-state.js';
@@ -61,9 +61,10 @@ function checklist(task) {
   `;
 }
 
-function taskRow(task, todayKey, openChecklists, categories) {
+function taskRow(task, ctx, openChecklists, categories) {
   const done = task.status === 'done';
-  const overdue = isOverdue(task, todayKey);
+  const time = getTaskStatus(task, ctx);
+  const overdue = time.id === 'late';
   const progress = getChecklistProgress(task);
   const hasChecklist = progress.total > 0;
   const open = hasChecklist && openChecklists.includes(task.id);
@@ -73,9 +74,10 @@ function taskRow(task, todayKey, openChecklists, categories) {
       <button type="button" class="task-row__title" data-action="edit-task" data-id="${task.id}" data-focus-id="title-${task.id}">${task.title}</button>
       <span class="task-row__cat">${categoryBadge(categories, task.category)}</span>
       <span class="task-row__due ${overdue ? 'is-overdue' : ''}">
-        ${task.dueDate ? html`${icon('calendar', { size: 12 })} ${formatShortDate(task.dueDate)}${overdue ? html`<span class="visually-hidden"> (overdue)</span>` : ''}` : html`<span class="task-row__none">No deadline</span>`}
+        ${task.dueDate ? html`${icon('calendar', { size: 12 })} ${formatShortDate(task.dueDate)}${task.dueTime ? ` · ${task.dueTime}` : ''}${overdue ? html`<span class="visually-hidden"> (overdue)</span>` : ''}` : html`<span class="task-row__none">No deadline</span>`}
       </span>
       ${hasChecklist ? progressChip(task, progress, open) : ''}
+      ${time.id === 'soon' ? html`<span class="task-row__end">${statusBadge(time)}</span>` : ''}
       ${done || overdue ? html`<span class="task-row__end">${overdue ? statusBadge({ id: 'late' }) : html`<span class="status-badge status-badge--done">${icon('check', { size: 10 })} DONE</span>`}${deleteButton('delete-task', task.id, task.title)}</span>` : ''}
       ${open ? checklist(task) : ''}
     </li>
@@ -107,7 +109,7 @@ export function taskList({ state, ui, ctx }) {
       </label>
       ${tasks.length + lateEvents.length
         ? html`<ul class="task-list" data-scroll-key="tasks">
-            ${tasks.map((task) => taskRow(task, ctx.todayKey, ui.openChecklists, state.categories))}
+            ${tasks.map((task) => taskRow(task, ctx, ui.openChecklists, state.categories))}
             ${lateEvents.map(lateEventRow)}
           </ul>`
         : empty}
