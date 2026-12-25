@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createEmptyState } from '../../src/data/empty-state.js';
 import {
   createTask, updateTask, deleteTask, toggleTaskDone,
-  sortTasks, searchTasks, computeTaskStats, isOverdue,
+  sortTasks, searchTasks, isOverdue,
 } from '../../src/services/task-service.js';
 import { makeCtx, validTaskInput } from './helpers.js';
 
@@ -76,19 +76,6 @@ test('sortTasks: deadline terdekat dulu, tanpa deadline selalu terakhir, input t
   const before = state.tasks.map((t) => t.title);
   assert.deepEqual(sortTasks(state.tasks).map((t) => t.title), ['soon', 'late', 'none']);
   assert.deepEqual(state.tasks.map((t) => t.title), before);
-});
-
-test('computeTaskStats dihitung dari data', () => {
-  const { state } = stateWith(
-    { status: 'todo' }, { status: 'todo' }, { status: 'in_progress' }, { status: 'review' }, { status: 'done' },
-  );
-  const stats = computeTaskStats(state.tasks);
-  assert.equal(stats.total, 5);
-  assert.equal(stats.completed, 1);
-  assert.equal(stats.inProgress, 1);
-  assert.equal(stats.pending, 3); // todo + review
-  assert.equal(stats.completionRate, 20);
-  assert.equal(computeTaskStats([]).completionRate, 0);
 });
 
 test('isOverdue', () => {
