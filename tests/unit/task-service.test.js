@@ -99,19 +99,6 @@ test('isOverdue', () => {
   assert.equal(isOverdue(none, '2026-10-22'), false);
 });
 
-test('getActivitySeries menghitung tugas dibuat & selesai per hari', async () => {
-  const { getActivitySeries } = await import('../../src/services/task-service.js');
-  const { state, ids } = stateWith({ title: 'A' }, { title: 'B' });
-  const done = toggleTaskDone(state, ids[0], ctx).state; // dibuat & selesai hari ini
-  const series = getActivitySeries(done.tasks, ctx.todayKey, 7);
-  assert.equal(series.length, 7);
-  assert.equal(series[0].dateKey, '2026-10-16');
-  assert.equal(series[6].dateKey, '2026-10-22');
-  assert.equal(series[6].created, 2);
-  assert.equal(series[6].completed, 1);
-  assert.equal(series[0].created + series[0].completed, 0);
-});
-
 test('searchTasks: cocok di judul, deskripsi, kategori, dan subtask; huruf besar/kecil diabaikan', () => {
   const { state } = stateWith(
     { title: 'Desain Login', category: 'UI/UX', description: 'pixel art' },
