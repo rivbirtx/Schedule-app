@@ -1,0 +1,93 @@
+/* =============================================================================
+   BOOK: layar penuh (rak -> daftar isi -> materi)
+   ============================================================================= */
+
+body.reader-open { overflow: hidden; }
+
+.reader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;                              /* di bawah modal (70) */
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-night);
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
+  background-size: 12px 12px;
+  animation: reader-in 220ms ease-out;
+}
+@keyframes reader-in { from { opacity: 0; transform: scale(0.96); } }
+@media (prefers-reduced-motion: reduce) { .reader { animation: none; } }
+
+.reader__head { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1rem; background: var(--color-surface); border-bottom: var(--border-width) solid var(--color-edge); }
+.reader__name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 0.75rem; color: var(--color-yellow); }
+.reader__status { font-family: var(--font-pixel); font-size: 0.5rem; color: var(--color-green); }
+.reader__body { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem; }
+.reader__page { width: min(56rem, 100%); margin: 0 auto; }
+.reader__hint { margin-bottom: 0.8rem; color: var(--color-muted); }
+
+/* Halaman rak: sampul buku */
+.reader__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 1rem; }
+.cover { display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; min-height: 12rem; padding: 0.9rem 0.7rem 0.7rem 1.2rem; text-align: left; background: var(--tone); color: var(--tone-ink); border: 2px solid #000; box-shadow: inset 8px 0 0 rgba(0, 0, 0, 0.3), var(--shadow-pixel); transition: transform 90ms steps(2); }
+.cover:hover, .cover:focus-visible { transform: translateY(-4px); }
+.cover__title { font-weight: 700; overflow-wrap: anywhere; }
+.cover__meta { font-size: 0.75rem; }
+.cover--add { align-items: center; justify-content: center; padding-left: 0.7rem; background: transparent; color: var(--color-muted); border: 2px dashed var(--color-line); box-shadow: none; font-family: var(--font-pixel); font-size: 0.55rem; }
+.cover--add:hover { color: var(--color-yellow); border-color: var(--color-yellow); }
+
+/* Halaman kertas (daftar isi & materi) */
+.reader__paper { min-height: 100%; padding: 1.25rem clamp(0.9rem, 4vw, 2.5rem); background: #f5e9c8; color: #2a1c0a; border: 2px solid #000; box-shadow: var(--shadow-pixel); }
+.reader__paper input:focus-visible, .reader__paper textarea:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
+.reader__titlebar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; padding-bottom: 0.6rem; margin-bottom: 1rem; border-bottom: 2px solid #b79b5c; }
+.reader__title-input { flex: 1; min-width: 10rem; background: transparent; border: 0; font-size: 1.35rem; font-weight: 700; color: inherit; }
+.reader__colors { display: flex; gap: 0.35rem; }
+.reader__color { width: 1.4rem; height: 1.4rem; background: var(--tone); border: 2px solid #000; }
+.reader__color[aria-pressed="true"] { outline: 3px solid #2a1c0a; outline-offset: 1px; }
+.reader__heading { margin-bottom: 0.8rem; font-size: 0.75rem; text-align: center; }
+.reader__empty { margin: 0.5rem 0 1rem; color: #7a6330; }
+
+.toc__item { display: flex; align-items: baseline; gap: 0.5rem; width: 100%; padding: 0.65rem 0.3rem; text-align: left; }
+.toc__item:hover, .toc__item:focus-visible { background: #e7d39b; }
+.toc__number { flex: none; min-width: 1.8rem; font-weight: 700; }
+.toc__title { min-width: 0; overflow-wrap: anywhere; }
+.toc__dots { flex: 1; min-width: 1rem; border-bottom: 2px dotted #b79b5c; }
+.toc__add { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+.reader__field { flex: 1; min-width: 12rem; padding: 0.45rem 0.6rem; background: #fff8e1; border: 2px solid #b79b5c; color: inherit; }
+.reader__danger { display: flex; justify-content: flex-end; margin-top: 2rem; }
+
+.blocks { display: flex; flex-direction: column; gap: 0.8rem; }
+.block { position: relative; min-height: 1.7rem; padding-right: 6rem; }
+.block__heading, .block__text, .block__caption { width: 100%; background: transparent; border: 0; color: inherit; font-family: inherit; }
+.block__heading { font-size: 1.1rem; font-weight: 700; border-bottom: 2px solid #b79b5c; }
+.block__text { resize: none; overflow: hidden; line-height: 1.7; }
+.block__figure { margin: 0; text-align: center; }
+.block__photo { display: inline-block; max-width: 100%; cursor: zoom-in; }
+.block__photo img { display: block; max-width: 100%; max-height: 28rem; border: 2px solid #000; }
+.block__caption { margin-top: 0.3rem; font-size: 0.85rem; text-align: center; }
+.block__file { display: inline-flex; gap: 0.5rem; max-width: 100%; padding: 0.5rem 0.8rem; background: #fff8e1; border: 2px solid #b79b5c; overflow-wrap: anywhere; text-decoration: underline; }
+.block.is-missing::after { content: 'Data foto/file ini tidak ditemukan di browser.'; display: block; font-size: 0.8rem; color: #b91c1c; }
+.block__tools { position: absolute; top: 0; right: 0; display: flex; gap: 2px; }
+.block__tools button { width: 1.7rem; height: 1.6rem; border: 2px solid #b79b5c; line-height: 1; }
+.block__tools button:disabled { opacity: 0.3; }
+
+.reader__toolbar { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; padding-top: 0.8rem; border-top: 2px solid #b79b5c; }
+.reader__upload { cursor: pointer; }
+.reader__upload:focus-within { outline: 3px solid #b45309; }
+.reader__pager { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+.reader__pager button { max-width: 48%; text-align: left; font-weight: 700; overflow-wrap: anywhere; }
+.reader__pager button:last-child { margin-left: auto; }
+.reader__zoom { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; }
+
+@media (max-width: 599.98px) {
+  .reader__head { gap: 0.4rem; padding: 0.5rem; }
+  .reader__status { display: none; }
+  .reader__body { padding: 0.5rem; }
+  .block { padding-right: 0; }
+  .block__tools { position: static; justify-content: flex-end; margin-top: 0.3rem; }
+}
+
+/* Di layar yang tidak dikunci satu layar (HP/tablet), papan rak perlu tinggi minimum agar buku tidak terpotong. */
+@media (max-width: 1199.98px), (max-height: 699.98px) {
+  .books .shelf__slots { min-height: 3.1rem; }
+}
