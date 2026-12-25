@@ -3,23 +3,22 @@
  * "Otak" aplikasi: menyimpan state yang sedang aktif dan menjadi PINTU TUNGGAL untuk mengubahnya.
  *
  * Ada dua jenis state:
- *   1. DATA (disimpan ke LocalStorage): tasks, events.
+ *   1. DATA (disimpan lewat repository): tasks, events, categories, books.
  *   2. UI   (hanya di memori)         : view kalender, tanggal agenda.
  *
  * Alur setiap perubahan data:
  *   komponen/feature memanggil action (mis. addTask)
  *     -> action memanggil fungsi service (aturan bisnis, murni)
- *     -> hasil ok? -> state diganti, disimpan ke LocalStorage, pemberitahuan dikirim, subscriber dipanggil
+ *     -> hasil ok? -> state diganti, disimpan lewat repository, pemberitahuan dikirim, subscriber dipanggil
  *     -> main.js (subscriber) merender ulang tampilan dari state terbaru.
  *
  * Modul ini TIDAK mengimpor komponen UI. Pemberitahuan (toast) dikirim lewat `onNotice`
  * sehingga tidak ada ketergantungan melingkar dengan lapisan tampilan.
  */
 
-import { STORAGE_KEY } from '../data/constants.js';
 import { createEmptyState } from '../data/empty-state.js';
 import { createTimeContext } from '../utils/date-utils.js';
-import { loadState, saveState } from '../services/storage-service.js';
+import { createLocalRepository } from '../services/data-repository.js';
 import * as taskService from '../services/task-service.js';
 import * as eventService from '../services/event-service.js';
 import * as bookService from '../services/book-service.js';
@@ -31,7 +30,7 @@ import * as bookService from '../services/book-service.js';
 let state = createEmptyState();
 let ui = createInitialUi(createTimeContext().todayKey);
 let storageAvailable = true;
-let storageRef; // opsional: Storage tiruan untuk pengujian (undefined = localStorage peramban)
+let repository = createLocalRepository();
 
 const subscribers = new Set();
 const noticeListeners = new Set();
@@ -73,38 +72,50 @@ const emitNotice = (notice) => noticeListeners.forEach((listener) => listener(no
 // ---------------------------------------------------------------------------
 
 /**
- * Muat data dari LocalStorage.
- *  - belum ada data     -> mulai KOSONG (tanpa data demo)
+ * Muat data dari repository (bawaan: LocalStorage).
+ *  - belum ada data     -> mulai KOSONG
  *  - data valid         -> dipakai apa adanya; sisa data demo lama (id 'demo_...') dibersihkan otomatis
  *  - data rusak         -> salinan mentah dicadangkan (storage-service), aplikasi mulai kosong
+ *  - gagal memuat       -> mulai kosong dan TIDAK menyimpan, supaya data asli tidak tertimpa
  */
-export function initApp(storage) {
-  storageRef = storage;
-  const loaded = loadState(storageRef);
-  const ctx = createTimeContext();
+export async function initApp(source = createLocalRepository()) {
+  repository = source;
+  const loaded = await repository.load().catch(() => ({ status: 'unavailable', state: null }));
 
   let cleanedDemo = false;
   if (loaded.status === 'ok') {
     state = stripDemoData(loaded.state);
     cleanedDemo = state !== loaded.state;
-  } else if (loaded.status === 'recovered') {
+  } else {
     state = createEmptyState();
+  }
+  if (loaded.status === 'recovered') {
     emitNotice({
       type: 'error',
       message: 'Saved data was corrupted. A backup copy was kept; starting with an empty board.',
       detail: 'The raw data was kept under the key pixelschedule.v1.backup.',
     });
-  } else {
-    state = createEmptyState();
   }
   storageAvailable = loaded.status !== 'unavailable';
+  // Penting untuk backend: bila data gagal dimuat, jangan pernah menulis state kosong di atasnya.
+  readOnly = loaded.status === 'unavailable';
 
-  ui = createInitialUi(ctx.todayKey);
+  ui = createInitialUi(createTimeContext().todayKey);
   if (loaded.status === 'empty' || cleanedDemo) persist();
   if (loaded.status === 'unavailable') {
-    emitNotice({ type: 'error', message: 'LocalStorage is unavailable. Changes will be lost on reload.' });
+    emitNotice({ type: 'error', message: 'Storage is unavailable. Changes will be lost on reload.' });
   }
   return loaded.status;
+}
+
+/** Perubahan dari luar (tab/perangkat lain) -> muat ulang. Kembalikan fungsi bila tidak dipakai lagi. */
+export const watchExternalChanges = () => repository.subscribe(reload);
+
+async function reload() {
+  const loaded = await repository.load().catch(() => null);
+  if (loaded?.status !== 'ok') return;
+  state = loaded.state;
+  notify();
 }
 
 /** Buang sisa data demo versi lama (id berawalan 'demo_') yang sudah tersimpan di LocalStorage. */
@@ -121,24 +132,18 @@ function stripDemoData(current) {
 }
 
 let persistWarningShown = false;
-function persist() {
-  const saved = saveState(state, storageRef);
-  storageAvailable = saved;
-  if (!saved && !persistWarningShown) {
-    persistWarningShown = true;
-    emitNotice({ type: 'error', message: 'Could not save to LocalStorage (storage full or blocked).' });
-  }
-}
+let readOnly = false;
 
-/** Sinkronkan antar-tab: tab lain menulis data baru -> muat ulang di tab ini. */
-export function reloadFromStorage() {
-  const loaded = loadState(storageRef);
-  if (loaded.status !== 'ok') return false;
-  state = loaded.state;
-  notify();
-  return true;
+/** Simpan di latar belakang; tampilan sudah diperbarui lebih dulu. */
+function persist() {
+  if (readOnly) return;
+  repository.save(state).catch(() => false).then((saved) => {
+    storageAvailable = saved;
+    if (saved || persistWarningShown) return;
+    persistWarningShown = true;
+    emitNotice({ type: 'error', message: 'Could not save your data (storage full, blocked, or offline).' });
+  });
 }
-export { STORAGE_KEY };
 
 /** Terapkan hasil service: ganti state, simpan, beri tahu subscriber. @returns hasil yang sama */
 function commit(result) {
@@ -231,7 +236,8 @@ export function __resetForTests() {
   state = createEmptyState();
   ui = createInitialUi(createTimeContext().todayKey);
   storageAvailable = true;
-  storageRef = undefined;
+  repository = createLocalRepository();
+  readOnly = false;
   persistWarningShown = false;
   subscribers.clear();
   noticeListeners.clear();
