@@ -4,7 +4,7 @@ import { getActivitySeries } from '../services/task-service.js';
 import { computeCategoryStats } from '../services/category-service.js';
 import { calendarView } from '../components/calendar-view.js';
 import { agendaPanel } from '../components/agenda-panel.js';
-import { notesShelf } from '../components/notes-shelf.js';
+import { bookShelf } from '../components/book-shelf.js';
 import { timerPanel } from '../components/timer-panel.js';
 import { taskList } from '../components/task-list.js';
 import { chartCarousel } from '../components/chart-carousel.js';
@@ -27,7 +27,7 @@ export function renderDashboard({ state, ui, ctx }) {
       </div>
       <div class="dash__charts">
         ${chartCarousel({ categoryStats, series, range: CHART_RANGE })}
-        ${notesShelf({ notes: state.notes })}
+        ${bookShelf({ books: state.books })}
       </div>
     </div>
   `;
