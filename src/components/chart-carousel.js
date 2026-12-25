@@ -2,7 +2,7 @@
  * chart-carousel.js
  * Panel grafik di dashboard dengan dua slide yang bergantian otomatis:
  *   1. Task Status Distribution (jumlah tugas per kategori)
- *   2. Progress Chart (dibuat vs selesai, 7 hari terakhir)
+ *   2. Progress Chart (persen subtask selesai per tugas)
  *
  * Markup SENGAJA statis: slide yang sedang tampil (data-slide), titik penanda, dan perpindahan
  * otomatis diatur oleh features/charts/chart-carousel.js langsung di DOM (lihat catatan di
@@ -16,13 +16,13 @@ const SLIDES = [
   { label: 'Progress chart' },
 ];
 
-export function chartCarousel({ categoryStats, series, range }) {
+export function chartCarousel({ categoryStats, tasks }) {
   return html`
     <section class="px-panel stats-card chart-carousel" data-slide="0" aria-roledescription="carousel" aria-label="Charts">
       <div class="chart-carousel__viewport">
         <div class="chart-carousel__track">
           ${categoryDonutSlide(categoryStats)}
-          ${progressSlide(series, range)}
+          ${progressSlide(tasks)}
         </div>
       </div>
       <div class="chart-carousel__dots" role="group" aria-label="Choose chart">
