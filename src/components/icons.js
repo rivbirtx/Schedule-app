@@ -99,4 +99,3 @@ export function icon(name, { size = 16, label = '', className = '' } = {}) {
   );
 }
 
-export const ICON_NAMES = Object.keys(GRIDS);
