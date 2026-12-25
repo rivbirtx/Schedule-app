@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateTaskInput, validateEventInput, sanitizeState } from '../../src/utils/validation.js';
 import { createEmptyState } from '../../src/data/empty-state.js';
-import { createDemoState } from '../../src/data/demo-data.js';
+import { createDemoState } from '../fixtures/demo-state.js';
 import { validTaskInput } from './helpers.js';
 
 test('tugas valid lolos dan dirapikan', () => {
