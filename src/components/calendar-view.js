@@ -1,6 +1,6 @@
 /**
  * calendar-view.js
- * Kalender Month / Week + panel "Events on <tanggal>".
+ * Kalender Month / Week.
  *
  * Sumber data: event-service.indexByDate(state) -> Map(tanggal -> { events, deadlines }).
  * Event dan deadline tugas ditampilkan BERBEDA:
@@ -113,7 +113,7 @@ function legend() {
 }
 
 // ---------------------------------------------------------------------------
-// Item yang bisa diklik (dipakai Week dan panel detail)
+// Item yang bisa diklik (dipakai Week)
 // ---------------------------------------------------------------------------
 
 function eventButton(event) {
@@ -167,17 +167,6 @@ function weekView(index, ui, ctx) {
 }
 
 // ---------------------------------------------------------------------------
-// Panel detail hari terpilih ("Events on Oct 22, 2026")
-// ---------------------------------------------------------------------------
-
-function detailPanel(index, ui) {
-  const selected = ui.calendar.selected;
-  const day = index.get(selected) ?? EMPTY_DAY;
-  const empty = day.events.length + day.deadlines.length === 0;
-
-}
-
-// ---------------------------------------------------------------------------
 // Rakitan akhir
 // ---------------------------------------------------------------------------
 
@@ -193,6 +182,5 @@ export function calendarView({ state, ui, ctx }) {
       ${toolbar(ui)}
       ${body}
     </section>
-    ${detailPanel(index, ui)}
   `;
 }
