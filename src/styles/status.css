@@ -1,0 +1,38 @@
+/* =============================================================================
+   Status jadwal (SOON / NOW / LATE / DONE) dan tombol hapus - animasi pixel
+   ============================================================================= */
+.status-badge { flex: none; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.2rem 0.35rem; font-family: var(--font-pixel); font-size: 0.45rem; white-space: nowrap; color: var(--tone-ink); background: var(--tone); border: 2px solid #000; box-shadow: 2px 2px 0 #000; }
+.status-badge--soon { --tone: var(--color-yellow); --tone-ink: #1a1400; animation: status-hop 1s steps(2, end) infinite; }
+.status-badge--now { --tone: var(--color-cyan); --tone-ink: #00131a; animation: status-glow 0.9s steps(3, end) infinite alternate; }
+.status-badge--now i { width: 0.4rem; height: 0.4rem; background: #000; animation: status-blink 0.6s steps(1, end) infinite; }
+.status-badge--late { --tone: var(--color-red); --tone-ink: #fff; animation: status-glitch 2s steps(1, end) infinite; }
+.status-badge--done { --tone: var(--color-green); --tone-ink: #00160f; animation: status-pop 0.4s steps(4, end) both; }
+
+.agenda__item--soon .agenda__event { border-color: var(--color-yellow); border-style: dashed; }
+.agenda__item--now .agenda__event { border-color: transparent; background: repeating-linear-gradient(90deg, var(--color-cyan) 0 8px, transparent 8px 16px) top / 100% 2px no-repeat, repeating-linear-gradient(90deg, var(--color-cyan) 0 8px, transparent 8px 16px) bottom / 100% 2px no-repeat, rgba(34, 211, 238, 0.1); animation: status-march 0.8s steps(4, end) infinite; }
+.agenda__item--now .agenda__dot { animation: status-glow 0.9s steps(3, end) infinite alternate; --tone: var(--color-cyan); }
+.agenda__item--late .agenda__title { color: var(--color-red); }
+
+.task-row.is-late { border-color: var(--color-red); }
+.task-row__end, .task-row__delete { justify-self: end; }
+.task-row__end { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; }
+.task-row--event .task-row__delete { grid-column: 2 / -1; }
+.task-row__event-icon { color: var(--color-red); }
+.task-row__delete { display: inline-flex; align-items: center; gap: 0.3rem; margin-left: auto; padding: 0.25rem 0.5rem; color: #fff; background: var(--color-red); border: 2px solid #000; box-shadow: 2px 2px 0 #000; font-family: var(--font-pixel); font-size: 0.45rem; cursor: pointer; }
+.task-row__delete:hover, .task-row__delete:focus-visible { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #000; }
+.task-row__delete:hover .pixel-icon, .task-row__delete:focus-visible .pixel-icon { animation: status-shake 0.4s steps(2, end) infinite; }
+.task-row__delete:active { transform: translate(2px, 2px); box-shadow: none; }
+.task-row.is-vanishing { pointer-events: none; animation: row-vanish 0.45s steps(6, end) forwards; }
+
+@keyframes status-hop { 50% { transform: translateY(-3px); } }
+@keyframes status-glow { to { box-shadow: 0 0 10px 2px var(--tone); } }
+@keyframes status-blink { 50% { opacity: 0; } }
+@keyframes status-glitch { 0%, 80%, 100% { transform: none; } 84% { transform: translateX(-3px); } 88% { transform: translateX(3px); } 92% { transform: translateX(-2px); } }
+@keyframes status-pop { from { transform: scale(0); } }
+@keyframes status-march { to { background-position: 16px 0, -16px 100%, 0 0; } }
+@keyframes status-shake { 25% { transform: rotate(-15deg); } 75% { transform: rotate(15deg); } }
+@keyframes row-vanish { 40% { transform: translateX(-8px); filter: brightness(2); } 100% { transform: translateX(110%) scaleY(0.2); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .status-badge, .status-badge i, .agenda__item--now .agenda__event, .agenda__item--now .agenda__dot, .task-row__delete .pixel-icon { animation: none !important; }
+}
