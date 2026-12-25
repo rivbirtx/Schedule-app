@@ -36,12 +36,6 @@ export function parseDateKey(key) {
   return new Date(year, month - 1, day);
 }
 
-/** Timestamp ISO (UTC) -> date key tanggal LOKAL. Dipakai untuk "selesai hari ini". */
-export function isoToDateKey(iso) {
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? '' : toDateKey(date);
-}
-
 export function getTodayKey(now = new Date()) {
   return toDateKey(now);
 }
@@ -105,38 +99,10 @@ export function getMonthGrid(key) {
   });
 }
 
-/**
- * Kalender bulan untuk heatmap: minggu dimulai SENIN, jumlah baris = minggu yang benar-benar
- * dibutuhkan bulan itu (4-6). Sel di luar bulan ditandai `inMonth: false`.
- * @returns {{dateKey: string, inMonth: boolean}[][]} daftar minggu, tiap minggu 7 sel (Sen..Min)
- */
-export function getMonthWeeks(key) {
-  const first = parseDateKey(key);
-  first.setDate(1);
-  const firstKey = toDateKey(first);
-  const lead = (first.getDay() + 6) % 7; // Senin = 0 ... Minggu = 6
-  const rows = Math.ceil((lead + daysInMonth(first.getFullYear(), first.getMonth())) / 7);
-  const gridStart = addDays(firstKey, -lead);
-  const prefix = firstKey.slice(0, 7);
-  return Array.from({ length: rows }, (_, row) =>
-    Array.from({ length: 7 }, (_, col) => {
-      const dateKey = addDays(gridStart, row * 7 + col);
-      return { dateKey, inMonth: dateKey.startsWith(prefix) };
-    }),
-  );
-}
-
 /** Format 'YYYY-MM-DD' aman dibandingkan secara leksikografis. */
 export function compareDateKeys(a, b) {
   if (a === b) return 0;
   return a < b ? -1 : 1;
-}
-
-/** Selisih hari (b - a) tanpa terpengaruh DST. */
-export function diffInDays(a, b) {
-  const [ay, am, ad] = a.split('-').map(Number);
-  const [by, bm, bd] = b.split('-').map(Number);
-  return Math.round((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / 86400000);
 }
 
 // ---- Format tampilan (manual, supaya tidak tergantung locale peramban) -----
@@ -178,6 +144,3 @@ export function timeToMinutes(value) {
   return hours * 60 + minutes;
 }
 
-export function formatTimeRange(start, end) {
-  return `${start} - ${end}`;
-}
