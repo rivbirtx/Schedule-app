@@ -7,16 +7,10 @@
  * yang dirender ulang kemudian. Dipasang sekali dari main.js (tidak menumpuk).
  */
 import { delegate } from '../../utils/dom-utils.js';
+import { vanish } from '../../utils/animate.js';
 import { toggleTaskDone, toggleSubtask, toggleChecklistOpen, setTaskSearch } from '../../state/app-state.js';
 import { openScheduleModal } from '../../components/schedule-modal.js';
 import { deleteTaskFlow } from '../../components/delete-flow.js';
-
-/** Baris "pecah jadi pixel" dulu, baru dihapus. */
-function vanish(row) {
-  if (!row?.isConnected || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
-  row.classList.add('is-vanishing');
-  return new Promise((resolve) => setTimeout(resolve, 450));
-}
 
 export function bindTaskActions(root) {
   // Menambah tugas baru lewat "Add Schedule" (features/schedule); di sini hanya edit.
