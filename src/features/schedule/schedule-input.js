@@ -29,7 +29,7 @@ export function detectScheduleKind(raw) {
 }
 
 /**
- * @param {Object} raw  { title, date, startTime, endTime, category, color, description, subtasks }
+ * @param {Object} raw  { title, date, startTime, endTime, category, color, description, subtasks, dueTime }
  * @param {{kind?: 'task'|'event', defaultDate?: string, status?: string}} [options]
  *        kind        : paksa jenis (saat mengedit); bila kosong dideteksi dari jam
  *        defaultDate : tanggal bawaan untuk Event yang tanggalnya dikosongkan
@@ -50,7 +50,9 @@ export function buildScheduleInput(raw, { kind = null, defaultDate = '', status 
         status,
         category: raw.category,
         categoryColor: raw.categoryColor,
-        dueDate: date,
+        // jam deadline tanpa tanggal -> tanggal bawaan (tanggal terpilih)
+        dueDate: date || (cleanTime(raw.dueTime) ? defaultDate : ''),
+        dueTime: cleanTime(raw.dueTime),
         subtasks: raw.subtasks ?? [],
       },
     };
