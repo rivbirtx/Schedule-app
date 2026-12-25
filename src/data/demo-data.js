@@ -22,6 +22,7 @@ export function createDemoState(todayKey) {
     status,
     category,
     dueDate: addDays(todayKey, dueOffset),
+    dueTime: '',
     subtasks: (extra.subtasks ?? []).map(([subTitle, done], index) => ({ id: `${id}_s${index}`, title: subTitle, done })),
     createdAt: isoAt(extra.createdOffset ?? -3, '09:00'),
     completedAt: status === 'done' ? isoAt(extra.doneOffset ?? -1, '15:00') : null,
