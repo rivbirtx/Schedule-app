@@ -6,38 +6,42 @@
  */
 import { html } from '../utils/dom-utils.js';
 import { formatLongDate } from '../utils/date-utils.js';
-import { getAgendaForDate, isEventHappeningNow } from '../services/event-service.js';
+import { getAgendaForDate, getEventStatus } from '../services/event-service.js';
 import { getStatus } from '../data/constants.js';
 import { icon } from './icons.js';
 import { emptyState } from './empty-state.js';
+import { statusBadge } from './status-badge.js';
+import { isOverdue } from '../services/task-service.js';
 import { pixelCozyRoom } from './cozy-room.js';
 
 /** Animasi dekoratif "Pixel Cozy Room" di dasar panel (di bawah garis timeline). false = disembunyikan. */
 const SHOW_COZY_ROOM = true;
 
 function eventRow(event, ctx) {
-  const now = isEventHappeningNow(event, ctx);
+  const status = getEventStatus(event, ctx);
   return html`
-    <li class="agenda__item">
+    <li class="agenda__item ${status.id ? `agenda__item--${status.id}` : ''}">
       <span class="agenda__dot tone-${event.color}" aria-hidden="true"></span>
       <button type="button" class="agenda__event" data-action="edit-event" data-id="${event.id}" aria-label="Edit event ${event.title}, ${event.startTime} to ${event.endTime}">
         <span class="agenda__time">${event.startTime} - ${event.endTime}</span>
         <span class="agenda__title">${event.title}</span>
       </button>
-      ${now ? html`<span class="px-badge px-badge--pixel tone-red anim-blink">NOW</span>` : ''}
+      ${statusBadge(status)}
     </li>
   `;
 }
 
-function deadlineRow(task) {
+function deadlineRow(task, ctx) {
   const status = getStatus(task.status);
+  const late = isOverdue(task, ctx.todayKey);
   return html`
-    <li class="agenda__item">
+    <li class="agenda__item ${late ? 'agenda__item--late' : ''}">
       <span class="agenda__dot agenda__dot--square tone-${task.status === 'done' ? 'green' : 'red'}" aria-hidden="true"></span>
       <button type="button" class="agenda__event" data-action="edit-task" data-id="${task.id}" aria-label="Edit task ${task.title}, due this day, status ${status.label}">
         <span class="agenda__time">Due · ${status.label}</span>
         <span class="agenda__title ${task.status === 'done' ? 'is-done' : ''}">${task.title}</span>
       </button>
+      ${late ? statusBadge({ id: 'late' }) : ''}
     </li>
   `;
 }
@@ -73,7 +77,7 @@ export function agendaPanel({ state, ui, ctx }) {
         ? html`
             <ol class="agenda__list" data-scroll-key="agenda">
               ${agenda.events.map((event) => eventRow(event, ctx))}
-              ${agenda.deadlines.map(deadlineRow)}
+              ${agenda.deadlines.map((task) => deadlineRow(task, ctx))}
             </ol>
           `
         : emptyState({
