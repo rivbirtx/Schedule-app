@@ -12,6 +12,7 @@
  * @property {'todo'|'in_progress'|'review'|'done'} status
  * @property {string} category
  * @property {string} dueDate        'YYYY-MM-DD' atau '' bila tanpa deadline
+ * @property {string} dueTime        'HH:MM' atau '' (hanya berlaku bila dueDate terisi)
  * @property {Subtask[]} subtasks
  * @property {string} createdAt      ISO timestamp
  * @property {string|null} completedAt ISO timestamp terakhir kali selesai
@@ -59,6 +60,9 @@ export function validateTaskInput(input) {
   const dueDate = String(input.dueDate ?? '').trim();
   if (dueDate && !isValidDateKey(dueDate)) errors.dueDate = 'Date is not valid.';
 
+  const dueTime = String(input.dueTime ?? '').trim();
+  if (dueTime && !isValidTime(dueTime)) errors.dueTime = 'Time is not valid.';
+
   const subtasks = (Array.isArray(input.subtasks) ? input.subtasks : [])
     .map((sub) => ({
       id: typeof sub.id === 'string' && sub.id ? sub.id : generateId('sub'),
@@ -77,6 +81,7 @@ export function validateTaskInput(input) {
       status,
       category: cleanCategoryName(input.category), // '' = tanpa kategori; keberadaannya dijamin task-service
       dueDate,
+      dueTime: dueDate ? dueTime : '',
       subtasks,
     },
   };
@@ -170,6 +175,7 @@ function sanitizeTask(raw) {
     status: STATUS_IDS.includes(raw.status) ? raw.status : 'todo',
     category: legacyCategory(raw.category),
     dueDate: isValidDateKey(raw.dueDate) ? raw.dueDate : '',
+    dueTime: isValidDateKey(raw.dueDate) && isValidTime(raw.dueTime) ? raw.dueTime : '',
     subtasks,
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date(0).toISOString(),
     completedAt: typeof raw.completedAt === 'string' ? raw.completedAt : null,
