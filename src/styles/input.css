@@ -25,3 +25,4 @@
 @import "./cozy-room.css" layer(components);
 @import "./timer.css" layer(components);
 @import "./book.css" layer(components);
+@import "./status.css" layer(components);
