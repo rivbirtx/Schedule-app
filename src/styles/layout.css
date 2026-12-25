@@ -93,7 +93,7 @@
   }
 }
  
-/* Notes di kotak lebar (bekas Progress Chart): buku dibuat lebih besar dan renggang agar rak terisi */
+/* Book di kotak lebar (bekas Progress Chart): buku dibuat lebih besar dan renggang agar rak terisi */
 @media (min-width: 900px) {
   .dash__charts .shelf__slots { gap: 0.6rem; padding: 0 0.4rem; }
   .dash__charts .book { width: 1.9rem; }
@@ -214,7 +214,7 @@ body.modal-open {
     min-height: 0;
   }
   .dash__charts > .stats-card,
-  .dash__charts > .notes { min-height: 0; overflow: hidden; }
+  .dash__charts > .books { min-height: 0; overflow: hidden; }
   /* di kotak 16rem: donut & legenda diperkecil agar semuanya muat tanpa menggulir halaman */
   .chart-carousel__viewport { min-height: 0; }
   .chart-carousel .donut { --donut-size: 6.75rem; }
