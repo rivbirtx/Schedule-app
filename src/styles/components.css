@@ -740,13 +740,13 @@
 }
 
 /* =============================================================================
-   NOTES (rak di dashboard: catatan tampil sebagai buku di atas papan)
+   BOOK (rak di dashboard: setiap buku pelajaran di atas papan)
    ============================================================================= */
  
-.notes { display: flex; flex-direction: column; min-height: 0; }
+.books { display: flex; flex-direction: column; min-height: 0; }
  
 .shelf {
-  /* Tema arcade: rel baja gelap bergaris neon cyan (nama variabel --wood dipertahankan karena dipakai ruang Notes) */
+  /* Tema arcade: rel baja gelap bergaris neon cyan */
   --wood: #1e293b;
   --wood-light: var(--color-cyan);
   --wood-dark: #0b1220;
@@ -781,7 +781,7 @@
 .shelf { cursor: pointer; }
 .shelf:hover { border-color: var(--color-cyan); box-shadow: inset 10px 0 0 var(--wood-dark), inset 12px 0 0 var(--color-cyan), inset -10px 0 0 var(--wood-dark), inset -12px 0 0 var(--color-cyan); }
 
-/* Kaset game = satu catatan. Warna dari class tone-*, tinggi/lebar bervariasi supaya rak tampak hidup. */
+/* Kaset game = satu buku. Warna dari class tone-*, tinggi/lebar bervariasi supaya rak tampak hidup. */
 .book {
   position: relative;
   flex: none;
@@ -834,179 +834,6 @@
 .book--add::before, .book--add::after { display: none; }
 .book--add:hover, .book--add:focus-visible { color: var(--color-yellow); border-color: var(--color-yellow); box-shadow: 0 0 10px rgba(250, 204, 21, 0.45); }
 
-/* =============================================================================
-   ROOM (di dalam rak: layar penuh untuk menulis catatan)
-   ============================================================================= */
-
-body.room-open { overflow: hidden; }
-
-.room {
-  position: fixed;
-  inset: 0;
-  z-index: 60;                              /* di bawah modal (70) agar dialog konfirmasi tampil di atasnya */
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgba(3, 7, 18, 0);
-  transition: background-color 420ms ease;
-}
-.room.is-open { background: rgba(3, 7, 18, 0.9); }
-
-/* Kotak yang membesar dari posisi rak (transform diatur oleh notes-room.js) */
-.room__scene {
-  --wood: #1e293b;
-  --wood-light: var(--color-cyan);
-  --wood-dark: #0b1220;
-  width: min(60rem, 100%);
-  height: min(38rem, 100%);
-  display: flex;
-  background-color: var(--color-surface-2);       /* dinding belakang rak */
-  background-image:
-    linear-gradient(rgba(34, 211, 238, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px);
-  background-size: 12px 12px;
-  border: var(--border-width) solid var(--color-edge);
-  box-shadow: inset 12px 0 0 var(--wood-dark), inset 14px 0 0 var(--color-edge), inset -12px 0 0 var(--wood-dark), inset -14px 0 0 var(--color-edge), 8px 8px 0 0 #000;
-  transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  will-change: transform;
-}
-.room.is-leaving .room__scene { transition-duration: 420ms; transition-timing-function: cubic-bezier(0.5, 0, 0.8, 0.4); }
-
-/* Isi muncul setelah kotak hampir sampai (supaya tidak ikut "gepeng" saat diskalakan) */
-.room__inner {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 0 14px;
-  opacity: 1;
-  transition: opacity 200ms ease 260ms;
-}
-.room.is-entering:not(.is-open) .room__inner,
-.room.is-leaving .room__inner { opacity: 0; transition-delay: 0s; transition-duration: 120ms; }
-
-.room__head { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.6rem; border-bottom: var(--border-width) solid var(--color-line); }
-.room__title { font-size: 0.75rem; color: var(--color-yellow); margin-right: auto; }
-.room__status { font-family: var(--font-pixel); font-size: 0.55rem; color: var(--color-green); letter-spacing: 0.04em; }
-
-.room__body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1rem; padding: 0.9rem 0.4rem; }
-
-/* Rak di dalam: kartu catatan di atas papan kayu */
-.room__shelf { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; padding-right: 0.25rem; }
-.room__row { display: flex; flex-direction: column; flex: none; }
-.room__cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; align-items: end; padding: 0 0.2rem; min-height: 4.6rem; }
-.room__plank {
-  height: 0.8rem;
-  background:
-    repeating-linear-gradient(90deg, transparent 0 10px, rgba(0, 0, 0, 0.35) 10px 12px),
-    var(--wood);
-  border: 2px solid #000;
-  box-shadow: inset 0 3px 0 var(--wood-light), inset 0 -3px 0 var(--wood-dark), 0 4px 0 0 rgba(0, 0, 0, 0.55), 0 6px 12px -4px rgba(34, 211, 238, 0.35);
-}
-
-.rnote {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  height: 4.1rem;
-  padding: 0.35rem 0.4rem 0.7rem;
-  background: var(--tone);
-  border: 2px solid #000;
-  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.25), inset -3px 0 0 rgba(0, 0, 0, 0.2);
-  color: var(--tone-ink);
-  text-align: left;
-  transition: transform 90ms steps(2);
-}
-.rnote::after {                              /* gerigi konektor kaset */
-  content: '';
-  position: absolute;
-  left: 0; right: 0; bottom: 0;
-  height: 0.5rem;
-  background: repeating-linear-gradient(90deg, #0b1220 0 2px, #475569 2px 4px);
-  border-top: 2px solid #000;
-  pointer-events: none;
-}
-.rnote--add::after { display: none; }
-.rnote:hover, .rnote:focus-visible { transform: translateY(-3px); }
-.rnote.is-selected { transform: translateY(-5px); outline: 3px solid var(--color-ink); outline-offset: 1px; }
-.rnote__title {
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin-top: 0.3rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-.rnote--add {
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  background: transparent;
-  border: 2px dashed var(--color-line);
-  box-shadow: none;
-  color: var(--color-muted);
-  font-family: var(--font-pixel);
-  font-size: 0.5rem;
-}
-.rnote--add:hover, .rnote--add:focus-visible { color: var(--color-yellow); border-color: var(--color-yellow); }
-
-/* Kertas catatan */
-.room__pad {
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 0.7rem 0.9rem 0.6rem;
-  background: #f5e9c8;
-  color: #2a1c0a;
-  border: 2px solid #000;
-  box-shadow: inset 0 6px 0 #e7d39b, 4px 4px 0 0 #000;
-}
-.room__input {
-  width: 100%;
-  margin: 0.25rem 0 0.4rem;
-  padding: 0.3rem 0;
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid #b79b5c;
-  color: #2a1c0a;
-  font-family: var(--font-pixel);
-  font-size: 0.72rem;
-  outline: none;
-}
-.room__text {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  padding: 0;
-  resize: none;
-  background: repeating-linear-gradient(transparent 0 1.6rem, #d9c58d 1.6rem calc(1.6rem + 1px));  /* garis kertas */
-  border: 0;
-  color: #2a1c0a;
-  font: inherit;
-  font-size: 0.9375rem;
-  line-height: 1.6rem;
-  outline: none;
-}
-.room__input::placeholder, .room__text::placeholder { color: #9a8450; }
-.room__input:focus-visible, .room__text:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
-.room__pad-foot { display: flex; align-items: center; gap: 0.6rem; padding-top: 0.5rem; margin-top: 0.4rem; border-top: 2px solid #b79b5c; }
-.room__colors { display: flex; gap: 0.35rem; margin: 0; padding: 0; border: 0; min-width: 0; }
-.room__colors .swatch__box { width: 1.2rem; height: 1.2rem; }
-.room__count { margin-left: auto; font-size: 0.7rem; color: #7a6330; }
-
-@media (max-width: 767.98px) {
-  .room { padding: 0; }
-  .room__scene { width: 100%; height: 100%; }
-  .room__body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 2fr) minmax(0, 3fr); gap: 0.6rem; }
-  .room__cards { min-height: 3.6rem; }
-  .rnote { height: 3.2rem; }
-}
- 
 .shelf__plank {
   flex: none;
   height: 0.9rem;
