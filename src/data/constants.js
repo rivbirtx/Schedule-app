@@ -39,9 +39,6 @@ export const CALENDAR_VIEWS = [
   { id: 'week', label: 'Week' },
 ];
 
-// Grafik Progress di dashboard selalu menampilkan 7 hari terakhir.
-export const CHART_RANGE = { label: 'Last 7 Days', days: 7 };
-
 // ---- Batas input -----------------------------------------------------------
 export const LIMITS = Object.freeze({
   TITLE_MAX: 80,
