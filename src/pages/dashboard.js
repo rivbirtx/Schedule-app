@@ -1,6 +1,5 @@
 import { html } from '../utils/dom-utils.js';
-import { CHART_RANGE } from '../data/constants.js';
-import { getActivitySeries } from '../services/task-service.js';
+import { sortTasks } from '../services/task-service.js';
 import { computeCategoryStats } from '../services/category-service.js';
 import { calendarView } from '../components/calendar-view.js';
 import { agendaPanel } from '../components/agenda-panel.js';
@@ -11,7 +10,6 @@ import { chartCarousel } from '../components/chart-carousel.js';
 
 export function renderDashboard({ state, ui, ctx }) {
   const categoryStats = computeCategoryStats(state.tasks, state.categories);
-  const series = getActivitySeries(state.tasks, ctx.todayKey, CHART_RANGE.days);
 
   return html`
     <div class="dash">
@@ -26,7 +24,7 @@ export function renderDashboard({ state, ui, ctx }) {
         </div>
       </div>
       <div class="dash__charts">
-        ${chartCarousel({ categoryStats, series, range: CHART_RANGE })}
+        ${chartCarousel({ categoryStats, tasks: sortTasks(state.tasks) })}
         ${bookShelf({ books: state.books })}
       </div>
     </div>
