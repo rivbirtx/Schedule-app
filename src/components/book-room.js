@@ -23,6 +23,7 @@ const SAVE_MS = 400;
 const COLOR_LABELS = { yellow: 'Kuning', pink: 'Merah muda', cyan: 'Cyan', green: 'Hijau', purple: 'Ungu', blue: 'Biru' };
 
 let active = null; // hanya satu layar boleh terbuka
+const closedSections = new Set(); // id subjudul yang sedang ditutup (kembali terbuka setelah reload)
 
 const error = (message) => showToast({ type: 'error', message });
 
@@ -91,8 +92,12 @@ function blockMarkup(block, index, total) {
     </div>`;
   let content;
   if (block.type === 'heading') {
-    content = html`<input class="block__heading" data-r-text value="${block.text}" maxlength="${LIMITS.BLOCK_TEXT_MAX}"
-      placeholder="Subjudul" aria-label="Subjudul" autocomplete="off" />`;
+    content = html`
+      <div class="block__section">
+        <button type="button" class="block__toggle" data-r-toggle>${icon('chevron-right', { size: 12 })}</button>
+        <input class="block__heading" data-r-text value="${block.text}" maxlength="${LIMITS.BLOCK_TEXT_MAX}"
+          placeholder="Subjudul" aria-label="Subjudul" autocomplete="off" />
+      </div>`;
   } else if (block.type === 'text') {
     content = html`<textarea class="block__text" data-r-text rows="2" maxlength="${LIMITS.BLOCK_TEXT_MAX}"
       placeholder="Tulis materi di sini..." aria-label="Tulisan">${block.text}</textarea>`;
@@ -123,6 +128,13 @@ const chapterPage = (book, chapter) => {
           maxlength="${LIMITS.CHAPTER_TITLE_MAX}" autocomplete="off" />
         <button type="button" class="px-btn px-btn--sm px-btn--danger" data-r-delete-chapter>${icon('trash', { size: 10 })} HAPUS</button>
       </div>
+
+      ${chapter.blocks.some((block) => block.type === 'heading')
+        ? html`<div class="reader__fold">
+            <button type="button" class="px-btn px-btn--sm px-btn--yellow" data-r-fold="close">TUTUP SEMUA</button>
+            <button type="button" class="px-btn px-btn--sm px-btn--yellow" data-r-fold="open">BUKA SEMUA</button>
+          </div>`
+        : ''}
 
       <div class="blocks">
         ${chapter.blocks.length === 0 ? html`<p class="reader__empty">Materi masih kosong. Tambahkan tulisan, foto, atau file.</p>` : ''}
@@ -211,6 +223,37 @@ export function openBookRoom({ bookId = null, createNew = false } = {}) {
     textarea.style.height = `${textarea.scrollHeight + 2}px`;
   }
 
+  /** Sembunyikan isi di bawah subjudul yang ditutup, sampai subjudul berikutnya. */
+  function applySections() {
+    let closed = false;
+    body.querySelectorAll('[data-block-id]').forEach((element) => {
+      const toggle = element.querySelector('[data-r-toggle]');
+      if (!toggle) {
+        element.hidden = closed;
+        return;
+      }
+      closed = closedSections.has(element.dataset.blockId);
+      const label = closed ? 'Buka sub topik' : 'Tutup sub topik';
+      toggle.setAttribute('aria-expanded', String(!closed));
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+    });
+    // Tinggi textarea baru bisa dihitung saat terlihat.
+    body.querySelectorAll('[data-block-id]:not([hidden]) textarea').forEach(autosize);
+  }
+
+  /** Buka bagian yang memuat blok ini, agar blok yang baru ditambah/dipindah tidak tersembunyi. */
+  function reveal(blockId) {
+    const blocks = currentChapter()?.blocks ?? [];
+    const from = blocks.findIndex((block) => block.id === blockId);
+    for (let i = from; i >= 0; i -= 1) {
+      if (blocks[i].type === 'heading') {
+        closedSections.delete(blocks[i].id);
+        return;
+      }
+    }
+  }
+
   async function fillAssets() {
     await Promise.all([...body.querySelectorAll('[data-asset]')].map(async (element) => {
       const blob = await loadAsset(element.dataset.asset).catch(() => null);
@@ -241,7 +284,7 @@ export function openBookRoom({ bookId = null, createNew = false } = {}) {
     const back = $('[data-r-back]');
     back.hidden = !book;
     back.textContent = chapter ? '‹ DAFTAR ISI' : '‹ RAK BUKU';
-    body.querySelectorAll('textarea').forEach(autosize);
+    applySections();
     body.scrollTop = keepScroll ? scroll : 0;
     fillAssets();
     const target = (focus && body.querySelector(focus)) || $('[data-r-exit]');
@@ -281,6 +324,7 @@ export function openBookRoom({ bookId = null, createNew = false } = {}) {
         await saveAsset(assetId, blob);
         const result = act(app.addBlock(target.bookId, target.chapterId, { type, assetId, name: file.name }));
         if (!result.ok) deleteAssets([assetId]);
+        else reveal(result.block.id);
       } catch {
         error(type === 'image'
           ? `Foto "${file.name}" tidak bisa disimpan. Coba format JPG atau PNG.`
@@ -347,6 +391,16 @@ export function openBookRoom({ bookId = null, createNew = false } = {}) {
     else if ('rNewBook' in data) newBook();
     else if (data.rOpenBook) go(data.rOpenBook);
     else if (data.rOpenChapter) go(view.bookId, data.rOpenChapter);
+    else if ('rToggle' in data) {
+      if (!closedSections.delete(blockId)) closedSections.add(blockId);
+      applySections();
+    } else if (data.rFold) {
+      currentChapter().blocks.filter((block) => block.type === 'heading').forEach((block) => {
+        if (data.rFold === 'close') closedSections.add(block.id);
+        else closedSections.delete(block.id);
+      });
+      applySections();
+    }
     else if ('rDeleteBook' in data) removeCurrentBook();
     else if ('rDeleteChapter' in data) removeCurrentChapter();
     else if ('rDeleteBlock' in data) removeBlock(blockId);
@@ -358,11 +412,15 @@ export function openBookRoom({ bookId = null, createNew = false } = {}) {
     } else if (data.rMove) {
       flush();
       act(app.shiftBlock(view.bookId, view.chapterId, blockId, Number(data.rMove)));
+      reveal(blockId);
       render({ keepScroll: true });
     } else if (data.rAdd) {
       flush();
       const result = act(app.addBlock(view.bookId, view.chapterId, { type: data.rAdd }));
-      if (result.ok) render({ keepScroll: true, focus: `[data-block-id="${result.block.id}"] [data-r-text]` });
+      if (result.ok) {
+        reveal(result.block.id);
+        render({ keepScroll: true, focus: `[data-block-id="${result.block.id}"] [data-r-text]` });
+      }
     }
   });
 
