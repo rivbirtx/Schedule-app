@@ -60,6 +60,11 @@ body.reader-open { overflow: hidden; }
 .block { position: relative; min-height: 1.7rem; padding-right: 6rem; }
 .block__heading, .block__text, .block__caption { width: 100%; background: transparent; border: 0; color: inherit; font-family: inherit; }
 .block__heading { font-size: 1.1rem; font-weight: 700; border-bottom: 2px solid #b79b5c; }
+.block__section { display: flex; align-items: center; gap: 0.5rem; }
+.block__toggle { flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.6rem; border: 2px solid #b79b5c; }
+.block__toggle:hover, .block__toggle:focus-visible { background: #e7d39b; }
+.block__toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.reader__fold { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; margin-bottom: 0.8rem; }
 .block__text { resize: none; overflow: hidden; line-height: 1.7; }
 .block__figure { margin: 0; text-align: center; }
 .block__photo { display: inline-block; max-width: 100%; cursor: zoom-in; }
